@@ -3414,22 +3414,6 @@ function draw() {
   ctx.fillText(current.name, 855, 550)
   ctx.textAlign = 'left'
 
-  if (blockedTimer > 0) {
-    ctx.save()
-    ctx.globalAlpha = Math.min(1, blockedTimer / 20)
-    ctx.textAlign = 'center'
-    ctx.font = 'bold 13px monospace'
-    ctx.shadowColor = '#ff5268'
-    ctx.shadowBlur = 10
-    ctx.fillStyle = '#ff5268'
-    const lead = cb.players[0]
-    const tx = Math.max(110, Math.min(790, lead.x))
-    const ty = Math.max(24, lead.y - 92)
-    ctx.fillText(t('shift.cooldown'), tx, ty)
-    ctx.restore()
-    ctx.textAlign = 'left'
-  }
-
   // World-shift transition: tint, sliced ghost of the previous frame, an
   // expanding reality ripple and scanning light bars.
   if (shiftEffect > 0) {
@@ -3478,6 +3462,28 @@ function draw() {
       ctx.restore()
       ctx.textAlign = 'left'
     }
+  }
+
+  // Cooldown / blocked feedback. Drawn after the shift transition so the
+  // message stays readable over the tint and the ghost slices.
+  if (blockedTimer > 0) {
+    ctx.save()
+    ctx.globalAlpha = Math.min(1, blockedTimer / 20)
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 13px monospace'
+    const lead = cb.players[0]
+    const tx = Math.max(110, Math.min(790, lead.x))
+    const ty = Math.max(30, lead.y - 92)
+    const msg = t('shift.cooldown')
+    const tw = ctx.measureText(msg).width + 20
+    ctx.fillStyle = 'rgba(5,8,15,0.8)'
+    ctx.fillRect(tx - tw / 2, ty - 16, tw, 22)
+    ctx.shadowColor = '#ff5268'
+    ctx.shadowBlur = 10
+    ctx.fillStyle = '#ff5268'
+    ctx.fillText(msg, tx, ty)
+    ctx.restore()
+    ctx.textAlign = 'left'
   }
 
   if (fx.flash > 0) {
