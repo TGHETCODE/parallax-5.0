@@ -96,30 +96,32 @@ export function shellHTML() {
         <span id="hc-badge" class="hc-badge"><i></i><span data-i18n="hc.badge">HARDCORE</span></span>
         <div id="world">WORLD A</div>
       </div>
+
+      <div class="topbar">
+        <span id="chapter-label">SECTOR 01 // THỨC GIẤC</span>
+        <div class="tools">
+          <button id="btn-coop" type="button" data-i18n-title="topbar.coopTitle" data-i18n="topbar.coopOff">2P: TẮT</button>
+          <button id="btn-save" type="button" data-i18n="topbar.save">LƯU</button>
+          <button id="btn-load" type="button" data-i18n="topbar.load">TẢI</button>
+          <button id="btn-history" type="button" data-i18n="topbar.history">LỊCH SỬ</button>
+          <button id="btn-archive" type="button"><span data-i18n="topbar.archive">HỒ SƠ</span> <span id="archive-count">0/11</span></button>
+          <button id="btn-levels" type="button" data-i18n="topbar.levels">MÀN CHƠI</button>
+          <button id="btn-settings" type="button" data-i18n="topbar.settings">⚙ CÀI ĐẶT</button>
+          <button id="btn-menu" type="button" data-i18n="topbar.menu">MENU</button>
+        </div>
+      </div>
     </header>
 
-    <div class="topbar">
-      <span id="chapter-label">SECTOR 01 // THỨC GIẤC</span>
-      <div class="tools">
-        <button id="btn-coop" type="button" data-i18n-title="topbar.coopTitle" data-i18n="topbar.coopOff">2P: TẮT</button>
-        <button id="btn-save" type="button" data-i18n="topbar.save">LƯU</button>
-        <button id="btn-load" type="button" data-i18n="topbar.load">TẢI</button>
-        <button id="btn-history" type="button" data-i18n="topbar.history">LỊCH SỬ</button>
-        <button id="btn-archive" type="button"><span data-i18n="topbar.archive">HỒ SƠ</span> <span id="archive-count">0/11</span></button>
-        <button id="btn-levels" type="button" data-i18n="topbar.levels">MÀN CHƠI</button>
-        <button id="btn-settings" type="button" data-i18n="topbar.settings">⚙ CÀI ĐẶT</button>
-        <button id="btn-menu" type="button" data-i18n="topbar.menu">MENU</button>
+    <div class="status-row">
+      <div class="hud">
+        <span id="status">MISSION: KÍCH HOẠT CÔNG TẮC</span>
+        <span id="timer">TIME 00:00.0</span>
+        <span id="crystal">CORE: 0/1</span>
       </div>
-    </div>
 
-    <div class="hud">
-      <span id="status">MISSION: KÍCH HOẠT CÔNG TẮC</span>
-      <span id="timer">TIME 00:00.0</span>
-      <span id="crystal">CORE: 0/1</span>
+      <div id="players-hud" class="players-hud"></div>
+      <div id="quest" class="quest"></div>
     </div>
-
-    <div id="players-hud" class="players-hud"></div>
-    <div id="quest" class="quest"></div>
 
     <main>
       <canvas id="game" width="900" height="560"></canvas>

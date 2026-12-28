@@ -143,7 +143,7 @@ import {
 import { npcFrame, HERO_FRAME_W, HERO_FRAME_H } from './heroSprites.js'
 import { createEchoWing } from './escape.js'
 import { createFirstPerson } from './firstperson.js'
-import { rift, initRift, updateRift, drawRift, syncRiftCoop } from './puzzles.js'
+import { rift, initRift, updateRift, drawRift, syncRiftCoop, drawPlayerHpChip } from './puzzles.js'
 import { settings, saveSettings, t, applyI18n, applyBodySettings, rpgDetail } from './settings.js'
 import { resetShiftClock, canShift, tryShift, cooldownRemaining, shiftBlockReason, prisonSealOn, prisonSealOff, prisonActive } from './dimension.js'
 import { 
@@ -3375,17 +3375,10 @@ function draw() {
 
   if (!game.won && !ds.isOpen() && endingEl.classList.contains('hidden')) drawPrompts()
 
-  // Player name tags (co-op only)
-  if (game.coop) {
-    ctx.save()
-    ctx.font = 'bold 10px monospace'
-    ctx.textAlign = 'center'
-    for (const p of cb.players) {
-      if (p.lost) continue
-      ctx.fillStyle = p.id === 0 ? '#a77be0' : '#ff8fb0'
-      ctx.fillText('P' + (p.id + 1), p.x, p.y - (p.downed ? 12 : 54))
-    }
-    ctx.restore()
+  // In-screen HP chips: name tag + HP bar above every hero (solo and co-op)
+  for (const p of cb.players) {
+    if (p.lost) continue
+    drawPlayerHpChip(ctx, p)
   }
 
   ctx.restore() // end of shaken layer
@@ -3431,7 +3424,8 @@ function draw() {
     ctx.fillStyle = '#ff5268'
     const lead = cb.players[0]
     const tx = Math.max(110, Math.min(790, lead.x))
-    ctx.fillText('REALITY BLOCKED', tx, lead.y - 42)
+    const ty = Math.max(24, lead.y - 92)
+    ctx.fillText(t('shift.cooldown'), tx, ty)
     ctx.restore()
     ctx.textAlign = 'left'
   }

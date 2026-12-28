@@ -738,23 +738,54 @@ function drawRiftPlayer(ctx, p, frame, glow, room) {
   drawHero(ctx, view, frame, glow)
   ctx.restore()
 
-  // Name tag
-  const tag = (p.id === 0 ? 'P1' : 'P2') + ' // ' + p.name
+  // Name + HP chip drawn inside the game screen
+  drawPlayerHpChip(ctx, p)
+}
+
+/**
+ * In-canvas HP chip for a hero: name tag, HP bar and current/max HP value.
+ * Drawn above the hero so HP always shows inside the game screen.
+ */
+export function drawPlayerHpChip(ctx, p) {
+  if (!p) return
+  const maxHp = Math.max(1, Math.round(Number(p.maxHp) || 100))
+  const hp = Math.max(0, Math.min(maxHp, Math.round(Number(p.hp) || 0)))
+  const label = (p.id === 0 ? 'P1' : 'P2') + ' // ' + (p.name || '')
+  const hpText = p.downed ? t('hud.down') : hp + '/' + maxHp
+  const accent = p.id === 0 ? '#40e0d0' : '#ff8fb0'
+  const low = !p.downed && hp <= maxHp * 0.3
+  const cw = Number(ctx.canvas?.width) || 900
   ctx.save()
   ctx.font = 'bold 10px ui-monospace, Consolas, monospace'
-  ctx.textAlign = 'center'
+  ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  const tw = ctx.measureText(tag).width + 12
-  const ty = p.y - 56
-  ctx.fillStyle = 'rgba(5,8,15,0.82)'
-  roundRectPath(ctx, p.x - tw / 2, ty - 8, tw, 16, 4)
+  const nameW = ctx.measureText(label).width
+  const hpW = ctx.measureText(hpText).width
+  const w = Math.ceil(Math.max(96, nameW + hpW + 26))
+  const h = 30
+  const x = Math.max(6, Math.min(cw - w - 6, p.x - w / 2))
+  const y = Math.max(4, p.y - 48 - h)
+  ctx.fillStyle = 'rgba(5,8,15,0.86)'
+  roundRectPath(ctx, x, y, w, h, 4)
   ctx.fill()
   ctx.strokeStyle = p.id === 0 ? 'rgba(64,224,208,0.55)' : 'rgba(255,143,176,0.6)'
   ctx.lineWidth = 1
-  roundRectPath(ctx, p.x - tw / 2, ty - 8, tw, 16, 4)
+  roundRectPath(ctx, x, y, w, h, 4)
   ctx.stroke()
   ctx.fillStyle = '#eafcff'
-  ctx.fillText(tag, p.x, ty + 0.5)
+  ctx.fillText(label, x + 7, y + 10)
+  ctx.textAlign = 'right'
+  ctx.fillStyle = p.downed ? '#8aa2b3' : low ? '#ff6b7d' : '#ffe66d'
+  ctx.fillText(hpText, x + w - 7, y + 10)
+  const bw = w - 14
+  const bx = x + 7
+  const by = y + 19
+  ctx.fillStyle = '#060a10'
+  ctx.fillRect(bx, by, bw, 5)
+  if (!p.downed && hp > 0) {
+    ctx.fillStyle = low ? '#ff3c50' : accent
+    ctx.fillRect(bx, by, Math.max(1, Math.round((hp / maxHp) * bw)), 5)
+  }
   ctx.restore()
 }
 

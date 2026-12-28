@@ -88,6 +88,7 @@ const STR = {
     'boss.chargingSub': 'KẾT GIỚI ĐANG HÌNH THÀNH',
 
     'shift.ready': 'SẴN SÀNG',
+    'shift.cooldown': 'ĐANG HỒI',
     'shift.sealed': 'SEALED',
     'shift.prisonSealed': 'Dimensional Prison đang khóa chuyển thế giới',
     'shift.cooldownTip': 'Đang hồi chuyển thế giới',
@@ -327,6 +328,7 @@ const STR = {
     'boss.chargingSub': 'THE BARRIER IS FORMING',
 
     'shift.ready': 'READY',
+    'shift.cooldown': 'RECOVERING',
     'shift.sealed': 'SEALED',
     'shift.prisonSealed': 'Dimensional Prison seals world-shift',
     'shift.cooldownTip': 'World-shift is cooling down',

@@ -1252,3 +1252,251 @@ body.fx-low::after {
     animation: none !important;
   }
 }
+
+/* ---------- Fullscreen stage (v5.0.1) -------------------------------------- */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: block;
+  place-items: normal;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.game {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 12px 5px;
+  overflow: hidden;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding-bottom: 4px;
+}
+
+header .brand {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+
+header .logo {
+  font-size: clamp(16px, 2vw, 22px);
+  letter-spacing: 0.3em;
+}
+
+header .logo-sub {
+  font-size: 7px;
+  letter-spacing: 0.26em;
+}
+
+header .topbar {
+  flex: 1 1 420px;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 10px;
+  padding-top: 0;
+}
+
+header .tools {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+header .tools button {
+  padding: 4px 8px;
+  font-size: 9px;
+}
+
+header .hdr-right {
+  margin-left: auto;
+}
+
+.status-row {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+
+.status-row .hud {
+  flex: 1 1 300px;
+  padding: 5px 10px;
+  font-size: 11px;
+  gap: 4px 14px;
+}
+
+.status-row .players-hud {
+  flex: 0 1 auto;
+  gap: 6px;
+}
+
+.status-row .ph {
+  min-width: 150px;
+  max-width: 260px;
+  padding: 3px 8px 4px;
+}
+
+.status-row .ph-top {
+  margin-bottom: 2px;
+}
+
+.status-row .ph-bar {
+  height: 6px;
+}
+
+.status-row .ph-awaken {
+  height: 2px;
+  margin-top: 2px;
+}
+
+.status-row .ph-dash {
+  height: 2px;
+  margin-top: 2px;
+}
+
+.status-row .quest {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.status-row .quest span {
+  padding: 4px 8px;
+  font-size: 10px;
+}
+
+main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+main > canvas#game {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+footer {
+  flex: 0 0 auto;
+  padding-top: 0;
+  font-size: 10px;
+  gap: 4px 12px;
+}
+
+@media (max-width: 760px) {
+  body {
+    display: grid;
+    place-items: center;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .game {
+    width: 100%;
+    height: auto;
+    gap: 8px;
+    padding: 10px;
+    overflow: visible;
+  }
+
+  header {
+    align-items: flex-end;
+    padding-bottom: 6px;
+  }
+
+  header .brand {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  header .logo {
+    font-size: 20px;
+    letter-spacing: 0.42em;
+  }
+
+  header .logo-sub {
+    font-size: 8.5px;
+  }
+
+  header .topbar {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    padding-top: 2px;
+  }
+
+  .status-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .status-row .hud {
+    flex: none;
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+
+  .status-row .players-hud {
+    flex: none;
+  }
+
+  .status-row .ph {
+    min-width: 190px;
+    max-width: 300px;
+    padding: 6px 10px 7px;
+  }
+
+  .status-row .ph-bar {
+    height: 8px;
+  }
+
+  .status-row .quest span {
+    padding: 6px 11px;
+    font-size: 11px;
+  }
+
+  main {
+    display: block;
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+
+  main > canvas#game {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 900 / 560;
+    object-fit: fill;
+  }
+
+  footer {
+    padding-top: 2px;
+    font-size: 10px;
+  }
+}
