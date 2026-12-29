@@ -22,14 +22,18 @@ export function defaultShiftClock() {
   return createShiftClock()
 }
 
+// The clock lives on the live run state, not in saves. Re-create it when a
+// restored state does not carry one yet.
+function ensureShiftClock() {
+  if (!gameState.shiftClock) gameState.shiftClock = createShiftClock()
+  return gameState.shiftClock
+}
+
 // Initialise / reset the canonical clock that main.js owns.
 export function resetShiftClock() {
-  if (!gameState.shiftClock) {
-    gameState.shiftClock = createShiftClock()
-  } else {
-    gameState.shiftClock.allowedAt = 0
-    gameState.shiftClock.prison = false
-  }
+  const c = ensureShiftClock()
+  c.allowedAt = 0
+  c.prison = false
 }
 
 // True when the player can shift right now (no cooldown AND no prison seal).
@@ -41,11 +45,19 @@ export function canShift(now) {
   return true
 }
 
-// Attempt a shift. Returns true only when the shift actually happens; rejected
-// attempts (cooldown or prison) are not counted as a successful shift.
+// Start the 1000ms recharge. Call this ONLY after the world change is
+// confirmed, so a blocked destination never consumes or refreshes cooldown.
+export function startShiftCooldown(now) {
+  const c = ensureShiftClock()
+  c.allowedAt = now + SHIFT_COOLDOWN
+  return c.allowedAt
+}
+
+// Local permission check for callers that only need the clock. Returns true
+// only when a shift would be allowed; rejected attempts never move the timer.
 export function tryShift(now) {
   if (!canShift(now)) return false
-  gameState.shiftClock.allowedAt = now + SHIFT_COOLDOWN
+  startShiftCooldown(now)
   return true
 }
 
@@ -71,13 +83,11 @@ export function shiftBlockReason(now) {
 // Dimensional Prison seal. Used by the Warden ultimate and cleared on boss death
 // / run reset. It overrides cooldown and blocks all shifts while active.
 export function prisonSealOn() {
-  if (!gameState.shiftClock) resetShiftClock()
-  gameState.shiftClock.prison = true
+  ensureShiftClock().prison = true
 }
 
 export function prisonSealOff() {
-  if (!gameState.shiftClock) resetShiftClock()
-  gameState.shiftClock.prison = false
+  ensureShiftClock().prison = false
 }
 
 export function prisonActive() {

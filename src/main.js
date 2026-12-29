@@ -145,7 +145,7 @@ import { createEchoWing } from './escape.js'
 import { createFirstPerson } from './firstperson.js'
 import { rift, initRift, updateRift, drawRift, syncRiftCoop, drawPlayerHpChip } from './puzzles.js'
 import { settings, saveSettings, t, applyI18n, applyBodySettings, rpgDetail } from './settings.js'
-import { resetShiftClock, canShift, tryShift, cooldownRemaining, shiftBlockReason, prisonSealOn, prisonSealOff, prisonActive } from './dimension.js'
+import { resetShiftClock, canShift, startShiftCooldown, cooldownRemaining, shiftBlockReason, prisonSealOn, prisonSealOff, prisonActive } from './dimension.js'
 import { 
   brickWall,
   drawArenaBackdrop,
@@ -938,7 +938,7 @@ function loadLevel(index, opts = {}) {
     releaseAll()
     clearEdges()
     resetFx()
-    prisonSealOff()
+    resetShiftClock()
     hideJailerVictory()
     document.body.classList.toggle('hc', isHardcore())
     const started = initRift(level, { coop: game.coop, restore })
@@ -1039,7 +1039,9 @@ function loadLevel(index, opts = {}) {
   setWorldRuntime(level)
   initPuzzles(extras)
   resetFx()
-  prisonSealOff()
+  // A fresh level or a loaded save starts with world-shift ready: stale
+  // cooldown timestamps and any old prison seal are cleared here.
+  resetShiftClock()
   hideJailerVictory()
   document.body.classList.toggle('hc', isHardcore())
   initMotes()
@@ -1700,6 +1702,13 @@ function shiftWorld(forced = false) {
   prevCtx.drawImage(canvas, 0, 0)
 
   game.world = target
+  // A previous blocked/cooldown banner must not stay on screen after a
+  // successful shift.
+  blockedTimer = 0
+  shiftBlockedByPrison = false
+  shiftBlockedByCooldown = false
+  // Cooldown starts only now, after the destination passed every check.
+  if (!forced) startShiftCooldown(performance.now())
   shiftEffect = 26
   game.started = true
   sfx.shift()
@@ -2359,14 +2368,19 @@ function update(dt) {
   ensureBoss()
   if (ds.isOpen()) return
 
-  // Effect 4: world shift with 1 second cooldown + prison seal.
+  // Effect 4: world shift. Order matters:
+  //   1. prison seal, 2. cooldown, 3. destination collision, 4. switch,
+  //   5. start cooldown only after a successful switch (inside shiftWorld).
+  // Both players share one clock, so one attempt per frame is enough.
   let shifted = false
+  let shiftAttempted = false
   const shiftNow = performance.now()
   for (let i = 0; i < cb.players.length; i++) {
     const p = cb.players[i]
     const it = intents[i]
     if (p.downed || p.lost) continue
-    if (it.shift && !shifted) {
+    if (it.shift && !shiftAttempted && !shifted) {
+      shiftAttempted = true
       if (prisonActive()) {
         blockedKind = 'prison'
         blockedTimer = 46
@@ -2384,8 +2398,14 @@ function update(dt) {
         blockedKind = 'blocked'
         blockedTimer = 60
         sfx.blocked()
-      } else if (tryShift(shiftNow)) {
-        shifted = shiftWorld()
+      } else if (shiftWorld()) {
+        shifted = true
+      } else {
+        // shiftWorld re-checks the destination; treat a late refusal the same
+        // way and leave the cooldown clock untouched.
+        blockedKind = 'blocked'
+        blockedTimer = 60
+        sfx.blocked()
       }
     }
     if (it.interact) handleInteract(p)
