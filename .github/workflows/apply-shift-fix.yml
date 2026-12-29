@@ -1,0 +1,31 @@
+name: Apply world shift fix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fixes/shift-fix.go'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply patch and push
+        run: |
+          set -euo pipefail
+          base64 -d fixes/shift-fix.b64 | gunzip > /tmp/shift.patch
+          git apply /tmp/shift.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q fixes/shift-fix.b64 fixes/shift-fix.go .github/workflows/apply-shift-fix.yml
+          git add -A
+          git commit -m "fix: stabilize world shift and cooldown system"
+          git push origin HEAD:main
