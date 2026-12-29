@@ -1,0 +1,89 @@
+name: Build and release PARALLAX_V5.html
+
+# Runs automatically when source files change, or on demand from the Actions tab.
+# Only source changes trigger a release, so the automated commits below
+# (PARALLAX_V5.html in this repo and index.html in the release repo) never
+# start another workflow run.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+  workflow_dispatch:
+
+# One release at a time; never cancel a publish in progress.
+concurrency:
+  group: parallax-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source (parallax-5.0)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Validate output
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          grep -q '</html>' dist/index.html
+          cp dist/index.html PARALLAX_V5.html
+          test -s PARALLAX_V5.html
+          echo "Build OK: $(wc -c < PARALLAX_V5.html) bytes, sha256 $(sha256sum PARALLAX_V5.html | cut -d' ' -f1)"
+
+      - name: Commit PARALLAX_V5.html to source repo
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PARALLAX_V5.html
+          if git diff --cached --quiet; then
+            echo "PARALLAX_V5.html unchanged in source repo"
+          else
+            git commit -m "Automated build: PARALLAX_V5.html from parallax-5.0@${GITHUB_SHA::7}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Sync to PARALLAX-V5.0-RELEASE
+        env:
+          RELEASE_REPO_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_REPO_TOKEN}" ]; then
+            echo "::error title=Missing secret::RELEASE_REPO_TOKEN is not set. Create a fine-grained PAT with Contents: Read and write on TGHETCODE/PARALLAX-V5.0-RELEASE and save it as the repository secret RELEASE_REPO_TOKEN in TGHETCODE/parallax-5.0."
+            exit 1
+          fi
+          git clone --depth 1 "https://x-access-token:${RELEASE_REPO_TOKEN}@github.com/TGHETCODE/PARALLAX-V5.0-RELEASE.git" release-repo
+          cp PARALLAX_V5.html release-repo/index.html
+          cd release-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Release index.html unchanged; no commit made"
+          else
+            git commit -m "Automated build from parallax-5.0@${GITHUB_SHA::7}"
+            git push origin HEAD:main
+            echo "Release repo updated"
+          fi

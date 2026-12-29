@@ -22,10 +22,10 @@ jobs:
         run: |
           set -euo pipefail
           cat fixes/v5.1.0.part0 fixes/v5.1.0.part1 fixes/v5.1.0.part2 fixes/v5.1.0.part3 fixes/v5.1.0.part4 | base64 -d | gunzip > /tmp/v51.patch
-          git apply /tmp/v51.patch
+          git apply --exclude=.github/workflows/release.yml /tmp/v51.patch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm fixes/v5.1.0.part0 fixes/v5.1.0.part1 fixes/v5.1.0.part2 fixes/v5.1.0.part3 fixes/v5.1.0.part4 fixes/v5.1.0.go .github/workflows/apply-v5.1.0.yml
+          git rm --ignore-unmatch fixes/v5.1.0.part0 fixes/v5.1.0.part1 fixes/v5.1.0.part2 fixes/v5.1.0.part3 fixes/v5.1.0.part4 fixes/v5.1.0.go .github/workflows/apply-v5.1.0.yml
           git add -A
           git commit -m "v5.1.0: EN language sync, shift feedback + cooldown ring, release workflow"
           git push origin HEAD:main
