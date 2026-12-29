@@ -1,4 +1,4 @@
-# PARALLAX — THE FRACTURED REALITY (v5.0)
+# PARALLAX — THE FRACTURED REALITY (v5.1)
 
 Bản hợp nhất: combat/co-op của v3 + giải đố không gian **Phase Rift** + hệ thống hồ sơ kết thúc + **Khu Echo** (giải đố túi đồ, bản đồ 5 phòng) + **Hồ sơ Nhân vật** (tình cảm, kỷ niệm).
 Vite + Vanilla JS (ES Modules) + Canvas + Web Audio tự tổng hợp, không dùng asset ngoài.

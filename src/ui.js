@@ -91,7 +91,7 @@ export function shellHTML() {
     <header>
       <div class="brand">
         <div class="logo">PARALLAX<span>.</span></div>
-        <div class="logo-sub">AWAKENING PROTOCOL // V5.0</div>
+        <div class="logo-sub">AWAKENING PROTOCOL // V5.1</div>
       </div>
       <div class="hdr-right">
         <span id="hc-badge" class="hc-badge"><i></i><span data-i18n="hc.badge">HARDCORE</span></span>
