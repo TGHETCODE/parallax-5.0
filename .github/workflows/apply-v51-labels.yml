@@ -1,0 +1,33 @@
+name: Apply PARALLAX 5.1 labels
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fixes/v51-labels.b64'
+      - '.github/workflows/apply-v51-labels.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply patch and push
+        run: |
+          set -euo pipefail
+          base64 -d fixes/v51-labels.b64 | gunzip > /tmp/labels.patch
+          git apply /tmp/labels.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q fixes/v51-labels.b64 .github/workflows/apply-v51-labels.yml
+          git add -A
+          git commit -m "release: bump PARALLAX to v5.1"
+          git push origin HEAD:main
