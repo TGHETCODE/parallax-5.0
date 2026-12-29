@@ -26,7 +26,8 @@ import { RIFT_W, RIFT_H, RIFT_BOUNDS } from './data/rift-rooms.js'
 import { drawHero } from './entities.js'
 import { sfx } from './audio.js'
 import { flash, ring, spark, shake } from './fx.js'
-import { t, rpgDetail } from './settings.js'
+import { t, rpgDetail, settings } from './settings.js'
+import { levelHint } from './levels.js'
 import { missingRiftFlags } from './progression.js'
 import { flagstones, runeCircle, riftStoneBlock, brickWall } from './rpg.js'
 
@@ -46,6 +47,13 @@ export const rift = {
   msgT: 0,
   done: false,
   hint: ''
+}
+
+/** Read a room text field in the active language (EN falls back to VI). */
+function loc(obj, key, fallback = '') {
+  if (!obj) return fallback
+  if (settings.lang === 'en' && obj[key + 'En']) return obj[key + 'En']
+  return obj[key] || fallback
 }
 
 function hits(x, y, hw, hh, r) {
@@ -152,7 +160,7 @@ export function initRift(level, { coop = false, restore = false } = {}) {
   rift.done = false
   rift.msg = ''
   rift.msgT = 0
-  rift.hint = level.hint || ''
+  rift.hint = levelHint(level, settings.lang)
   rift.mode = coop ? 'split' : 'shared'
   game.riftMode = rift.mode
 
@@ -248,7 +256,7 @@ function burn(p, hooks, reason) {
   flash('#ff5268', 0.28)
   shake(5)
   sfx.hurt()
-  hooks?.toast?.(reason === 'void' ? 'RƠI VỰC // VỀ LẠI CHỖ XUẤT PHÁT' : 'TRÚNG LASER // VỀ LẠI CHỖ XUẤT PHÁT')
+  hooks?.toast?.(reason === 'void' ? t('toast.riftVoid') : t('toast.riftLaser'))
 }
 
 function trySwitchWorld(p, hooks) {
@@ -256,7 +264,7 @@ function trySwitchWorld(p, hooks) {
   const target = 1 - p.wi
   if (riftBlockedAt(room, target, p.x, p.y) || riftHarmAt(room, target, p.x, p.y)) {
     sfx.blocked()
-    hooks?.toast?.('KHÔNG ĐỔI THẾ GIỚI ĐƯỢC Ở ĐÂY // PHÍA KIA CÓ VẬT CẢN')
+    hooks?.toast?.(t('toast.riftBlocked'))
     return false
   }
   p.wi = target
@@ -286,7 +294,7 @@ function pressSwitch(p, hooks) {
   const glow = room.worlds[p.wi].glow || '#40e0d0'
   ring(best.x, best.y, glow, 10, 70, 26, 3)
   spark(best.x, best.y, '#ffe66d', 14, 3, 24)
-  setMsg(best.text || best.label + ' // KÍCH HOẠT', hooks)
+  setMsg(loc(best, 'text') || t('toast.riftSwitch', { label: loc(best, 'label', t('rift.switch')) }), hooks)
   return true
 }
 
@@ -360,7 +368,7 @@ export function updateRift(intents = [], hooks = {}) {
       sfx.core()
       ring(core.x, core.y, '#ffe66d', 8, 80, 28, 3)
       spark(core.x, core.y, '#ffe66d', 24, 4, 34, 3)
-      setMsg('ĐÃ LẤY LÕI NĂNG LƯỢNG // ĐẾN CỬA THOÁT', hooks)
+      setMsg(t('toast.riftCore'), hooks)
     }
   }
 
@@ -369,7 +377,7 @@ export function updateRift(intents = [], hooks = {}) {
   if (game.collected && !rift.done && allOnExit) {
     const missing = missingRiftFlags(game.flags, rift.level)
     if (missing.length > 0) {
-      if (rift.msgT <= 0) setMsg('CỬA THOÁT KHÓA // CÒN CÔNG TẮC CHƯA KÍCH HOẠT', hooks)
+      if (rift.msgT <= 0) setMsg(t('toast.riftExitLocked'), hooks)
     } else {
       rift.done = true
       game.flags[doneKey] = true
@@ -509,7 +517,7 @@ function drawRoom(ctx, wi, frame, glow) {
 
   // Phase platforms / walls: carved stone blocks with a glowing capstone
   for (const s of world.solids || []) {
-    riftStoneBlock(ctx, s, wi, glow, s.label, detail)
+    riftStoneBlock(ctx, s, wi, glow, loc(s, 'label'), detail)
   }
 
   // Lasers
@@ -586,11 +594,12 @@ function drawRoom(ctx, wi, frame, glow) {
       ctx.font = 'bold 9px ui-monospace, Consolas, monospace'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      const tw = ctx.measureText(d.label || 'CỔNG').width + 10
+      const doorLabel = loc(d, 'label', t('rift.gate'))
+      const tw = ctx.measureText(doorLabel).width + 10
       ctx.fillStyle = 'rgba(5,8,15,0.86)'
       ctx.fillRect(lx - tw / 2, ly - 8, tw, 15)
       ctx.fillStyle = '#ffe66d'
-      ctx.fillText(d.label || 'CỔNG', lx, ly)
+      ctx.fillText(doorLabel, lx, ly)
       ctx.restore()
     } else {
       ctx.save()
@@ -634,7 +643,7 @@ function drawRoom(ctx, wi, frame, glow) {
       ctx.stroke()
     }
     ctx.restore()
-    label(ctx, sw.label || 'CÔNG TẮC', sw.x, sw.y + 26, done ? 'rgba(84,227,142,0.8)' : '#ffe66d', 8, 'bold')
+    label(ctx, loc(sw, 'label', t('rift.switch')), sw.x, sw.y + 26, done ? 'rgba(84,227,142,0.8)' : '#ffe66d', 8, 'bold')
   }
 
   // Core (hidden in rooms that reveal it only after the switch objectives)

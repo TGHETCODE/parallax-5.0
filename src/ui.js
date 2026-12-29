@@ -7,6 +7,7 @@
 import { t, settings } from './settings.js'
 import { BONDS } from './data/bonds.js'
 import { levelStatusList } from './levelProgress.js'
+import { levelSector, levelTitle } from './levels.js'
 
 function esc(value) {
   return String(value ?? '')
@@ -129,7 +130,7 @@ export function shellHTML() {
       <div id="shift-cooldown" class="shift-widget" aria-live="polite">
         <span id="shift-cooldown-icon" class="shift-ring"></span>
         <span class="shift-meta">
-          <span id="shift-cooldown-label">DIMENSION SHIFT</span>
+          <span id="shift-cooldown-label" data-i18n="shift.label">DIMENSION SHIFT</span>
           <b id="shift-cooldown-state">READY</b>
         </span>
       </div>
@@ -245,6 +246,7 @@ Nhấn để trở về lối thoát.</p>
               </div>
 
               <div class="menu-note" data-i18n="menu.note" data-i18n-html></div>
+              <div class="menu-story-note" id="menu-story-note" data-i18n="lang.storyNote"></div>
               <div class="menu-pads" id="menu-pads"></div>
             </div>
 
@@ -533,8 +535,8 @@ export function levelsHTML(levels, clearedList = [], currentIndex = 0, adminUnlo
   const cards = list
     .map((lv, i) => {
       const st = statuses[i]
-      const sector = lv?.sector || lv?.sectorId || 'SECTOR ' + String(i + 1).padStart(2, '0')
-      const title = lv?.title || lv?.vi || lv?.sectorId || ''
+      const sector = levelSector(lv, settings.lang) || lv?.sectorId || 'SECTOR ' + String(i + 1).padStart(2, '0')
+      const title = levelTitle(lv, settings.lang)
       const kind = lv?.kind === 'rift' ? (en ? 'PHASE RIFT' : 'PHASE RIFT') : en ? 'COMBAT' : 'CHIẾN ĐẤU'
       const bestMs = best[lv?.sectorId]
       const bestText = bestMs !== undefined ? formatLevelTime(bestMs) : ''

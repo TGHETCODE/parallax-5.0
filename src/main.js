@@ -21,7 +21,7 @@ import {
   loadCheckpoint,
   clearCheckpoint
 } from './state.js'
-import { levels, levelIndexFor } from './levels.js'
+import { levels, levelIndexFor, levelSector, levelTitle, levelHint } from './levels.js'
 import {
   echoWingComplete,
   sanitizeStateForLevel,
@@ -288,6 +288,7 @@ let backdrops = []
 let frame = 0
 let acc = 0
 let blockedTimer = 0
+let blockedKind = 'cooldown'
 let coreHintTimer = 0
 let shiftEffect = 0
 let newRecord = false
@@ -398,20 +399,22 @@ function updateShiftHud() {
   if (!shiftEl) return
   if (prisonActive()) {
     shiftEl.classList.add('prison')
-    shiftEl.classList.remove('cooldown')
+    shiftEl.classList.remove('cooldown', 'ready')
     shiftEl.title = t('shift.prisonSealed')
     if (shiftIcon) shiftIcon.style.setProperty('--cf', '0')
     if (shiftState) shiftState.textContent = t('shift.sealed')
   } else if (reason === 'cooldown') {
     shiftEl.classList.add('cooldown')
-    shiftEl.classList.remove('prison')
+    shiftEl.classList.remove('prison', 'ready')
     shiftEl.title = t('shift.cooldownTip')
-    if (shiftIcon) shiftIcon.style.setProperty('--cf', String(1 - rem))
-    if (shiftState) shiftState.textContent = (rem * 1).toFixed(1) + 's'
+    // Ring fills from 0 to 1 during the 1s recharge; the number shows what is left.
+    if (shiftIcon) shiftIcon.style.setProperty('--cf', String(Math.max(0, Math.min(1, 1 - rem))))
+    if (shiftState) shiftState.textContent = Math.max(0, rem).toFixed(1) + 's'
   } else {
     shiftEl.classList.remove('cooldown', 'prison')
+    shiftEl.classList.add('ready')
     shiftEl.title = t('shift.readyTip')
-    if (shiftIcon) shiftIcon.style.setProperty('--cf', '0')
+    if (shiftIcon) shiftIcon.style.setProperty('--cf', '1')
     if (shiftState) shiftState.textContent = t('shift.ready')
   }
   const bossForWarn = cb.boss
@@ -535,7 +538,10 @@ function coopStory(index) {
 
 function showChapterHint(index) {
   const lv = levels[index]
-  const hint = lv?.kind === 'rift' ? lv.hint : getExtras(lv?.chapter ?? index).hint
+  const ex = getExtras(lv?.chapter ?? index)
+  const hint = lv?.kind === 'rift'
+    ? levelHint(lv, settings.lang)
+    : (settings.lang === 'en' && ex.hintEn) || ex.hint
   const token = runToken
   if (hint) setTimeout(() => { if (token === runToken) showToast(hint, 4200) }, 500)
 }
@@ -561,24 +567,24 @@ const hooks = {
   // Dimensional Prison ultimate hooks (seal + HUD feedback).
   onPrisonCharge() {
     sfx.prisonCharge?.()
-    showToast('DIMENSIONAL PRISON // ĐANG TÍCH TỤ', 1400)
+    showToast(t('toast.prisonCharge'), 1400)
   },
   onPrisonStart() {
     prisonSealOn()
     sfx.prisonSeal?.()
-    showToast('DIMENSIONAL PRISON // ABSOLUTE CONFINEMENT — DIMENSIONAL SHIFT: SEALED', 2600)
+    showToast(t('toast.prisonStart'), 2600)
   },
   onPrisonCollapse() {
-    showToast('DIMENSIONAL PRISON // KẾT GIỚI NỨT VỠ', 1500)
+    showToast(t('toast.prisonCollapse'), 1500)
   },
   onPrisonEnd() {
     prisonSealOff()
     sfx.prisonBreak?.()
-    showToast('DIMENSIONAL SHIFT // ĐÃ KHÔI PHỤC', 1400)
+    showToast(t('toast.shiftRestored'), 1400)
   },
   onJailerFall() {
     prisonSealOff()
-    showToast('JAILER DEFEATED // COLLAPSE OF THE PRISON', 2400)
+    showToast(t('toast.jailerFall'), 2400)
   },
 
   onDown() {
@@ -592,7 +598,7 @@ const hooks = {
     if (k % 5 === 0 && (game.flags.killPenalty || 0) < 2) {
       game.flags.killPenalty = (game.flags.killPenalty || 0) + 1
       applyEffects(gameState, { stats: { humanity: -1 } })
-      showToast('KÝ ỨC MỜ DẦN // NHÂN TÍNH GIẢM')
+      showToast(t('toast.killPenalty'))
     }
 
     if (k >= 5) storyOnce('story_kills_5', 'kills_5', 700)
@@ -607,7 +613,7 @@ const hooks = {
     if (m % 2 === 0 && (game.flags.mercyBonus || 0) < 3) {
       game.flags.mercyBonus = (game.flags.mercyBonus || 0) + 1
       applyEffects(gameState, { stats: { humanity: 1 } })
-      showToast('NHÂN TÍNH TĂNG LẠI')
+      showToast(t('toast.mercyBonus'))
     }
 
     if (m >= 3) storyOnce('story_mercy_3', 'mercy_3', 800)
@@ -621,13 +627,13 @@ const hooks = {
 
   onPlayerDown(p) {
     if (game.coop && cb.players.some(q => q !== p && !q.downed && !q.lost)) {
-      showToast(p.name + ' ĐÃ NGÃ // ĐỨNG GẦN VÀ GIỮ ' + (p.id === 0 ? '[,]' : '[F]') + ' ĐỂ CỨU')
+      showToast(t('toast.partnerDown', { name: p.name, key: p.id === 0 ? '[,]' : '[F]' }))
     }
   },
 
   onRevive() {
     applyEffects(gameState, { stats: { bond: 1 }, combat: { revivesUsed: 1 } })
-    showToast('ĐỒNG ĐỘI SỐNG LẠI // GẮN KẾT +1')
+    showToast(t('toast.partnerRevived'))
     autoSave()
   },
 
@@ -638,7 +644,7 @@ const hooks = {
   },
 
   onPlateSolved() {
-    showToast('BỆ ĐỒNG BỘ // CỬA KHO ĐÃ MỞ')
+    showToast(t('toast.syncPad'))
     autoSave()
   },
 
@@ -646,10 +652,10 @@ const hooks = {
     if (e.type === 'warden') {
       showToast(
         ph >= 4
-          ? 'QUẢN NGỤC // DẠNG BÓNG TỐI THỨC TỈNH'
+          ? t('toast.bossWardenFinal')
           : ph === 3
-            ? 'QUẢN NGỤC // LỆNH CUỐI — TRIỆU HỒI BÓNG TỐI'
-            : 'QUẢN NGỤC // GIAO THỨC SĂN ĐUỔI'
+            ? t('toast.bossWardenSummon')
+            : t('toast.bossWardenHunt')
       )
     }
   },
@@ -659,7 +665,7 @@ const hooks = {
     applyEffects(gameState, { combat: { bossesDefeated: 1 } })
     const b = extras.boss
     const lv = levelIndex
-    if (game.coop && bumpOnce('bossbond_' + e.id, { stats: { bond: 1 } })) showToast('HẠ BOSS CÙNG NHAU // GẮN KẾT +1')
+    if (game.coop && bumpOnce('bossbond_' + e.id, { stats: { bond: 1 } })) showToast(t('toast.bossDuo'))
     autoSave()
 
     if (!b) return
@@ -685,7 +691,7 @@ const hooks = {
               text: level.pickupsDoneText
             })
           } else {
-            showToast('ĐƯỜNG ĐẾN LÕI ĐÃ MỞ')
+            showToast(t('toast.corePathOpen'))
             handleDialogueEnd(ctx)
           }
           if (wardenVictory) revealJailerCard()
@@ -1131,7 +1137,7 @@ function startNewGame(opts = {}) {
   writeGameSave(gameState)
 
   cs.play(coop ? PROLOGUE_COOP : PROLOGUE_SOLO, () => {
-    showToast(hardcore ? 'HARDCORE // NIGHTMARE' : 'SECTOR 01 // THỨC GIẤC')
+    showToast(hardcore ? t('menu.hardcore') : 'SECTOR 01 // ' + levelTitle(levels[0], settings.lang))
     startIntro(0)
   })
 }
@@ -1140,7 +1146,7 @@ function restartLevel() {
   sfx.open()
   loadLevel(levelIndex, { announce: false })
   writeGameSave(gameState)
-  showToast('CHƠI LẠI ' + level.sector)
+  showToast(t('toast.restart', { sector: levelSector(level, settings.lang) }))
 }
 
 function nextLevel() {
@@ -1152,7 +1158,7 @@ function nextLevel() {
   const next = levelIndex + 1
   loadLevel(next, { announce: true })
   writeGameSave(gameState)
-  showToast(levels[next].sector + ' // ' + levels[next].title)
+  showToast(levelSector(levels[next], settings.lang) + ' // ' + levelTitle(levels[next], settings.lang))
 }
 
 /* ---------- Co-op on / off at any time ---------- */
@@ -1452,7 +1458,7 @@ function interact(target) {
       sfx.heal()
       ring(obj.x, obj.y, '#54e38e', 10, 110, 30, 3)
       rise(obj.x, obj.y, '#54e38e', 20, 60)
-      showToast('TRẠM SỬA CHỮA // HỒI ĐẦY')
+      showToast(t('toast.healed'))
       autoSave()
       break
     }
@@ -1670,12 +1676,19 @@ function interact(target) {
 
 // Both players share one world. A shift needs every living player's spot to
 // be free in the other world; otherwise reality is blocked.
+function shiftDestinationBlocker(target = 1 - game.world) {
+  return cb.players.find(p => !p.lost && blockedAt(p.x, p.y, 11, 11, target)) || null
+}
+
 function shiftWorld(forced = false) {
   const target = 1 - game.world
-  const blocker = cb.players.find(p => !p.lost && blockedAt(p.x, p.y, 11, 11, target))
+  const blocker = shiftDestinationBlocker(target)
 
   if (blocker) {
+    // Forced (Warden) shifts fail quietly; player shifts report a blocked
+    // destination without touching the cooldown clock.
     if (!forced) {
+      blockedKind = 'blocked'
       blockedTimer = 60
       sfx.blocked()
     }
@@ -1690,6 +1703,7 @@ function shiftWorld(forced = false) {
   shiftEffect = 26
   game.started = true
   sfx.shift()
+  updateShiftHud()
   setMood(levelIndex, game.world, game.ending)
   updateHUD()
 
@@ -1700,7 +1714,7 @@ function shiftWorld(forced = false) {
   }
   shake(3)
 
-  if (forced) showToast('THỰC TẠI BỊ KÉO THEO QUẢN NGỤC')
+  if (forced) showToast(t('toast.forcedShift'))
 
   if (levelIndex === 0 && target === 1 && !game.flags.heardVoice) {
     const token = runToken
@@ -1743,7 +1757,7 @@ function leaveCore() {
 
 function finishGame(ctx) {
   if (!level || level.kind !== 'combat' || !level.finalCore || !canUseFinalCore(gameState, level)) {
-    showToast('LÕI CHƯA SẴN SÀNG // KHÔNG THỂ HOÀN THÀNH')
+    showToast(t('toast.coreNotReady'))
     return
   }
   // A closing/cancelled dialogue never ends the run. Only a real choice with
@@ -1751,7 +1765,7 @@ function finishGame(ctx) {
   const intent = ctx?.choice?.intent
   if (!intent) {
     leaveCore()
-    showToast('BẠN RỜI KHỎI LÕI // CỨ NÓI CHUYỆN THÊM RỒI QUAY LẠI')
+    showToast(t('toast.leftCore'))
     return
   }
   game.finalIntent = intent
@@ -1974,20 +1988,20 @@ function submitAdminCode() {
   if (isAdminCode(code)) {
     adminUnlocked = true
     openLevelsModal({
-      message: '✓ MÃ HỢP LỆ // ĐÃ MỞ KHÓA TOÀN BỘ MÀN CHƠI (CHỈ PHIÊN NÀY)',
+      message: t('admin.ok'),
       kind: 'ok',
       animate: true
     })
     getAudio()
     sfx.station?.()
-    showToast('MỞ KHÓA TOÀN BỘ MÀN CHƠI // HIỆU LỰC PHIÊN NÀY', 3400)
+    showToast(t('toast.adminUnlock'), 3400)
     return true
   }
   getAudio()
   sfx.blocked()
   const msg = modalBody.querySelector('#levels-msg')
   if (msg) {
-    msg.textContent = '✕ MÃ KHÔNG HỢP LỆ'
+    msg.textContent = t('admin.bad')
     msg.className = 'levels-msg bad'
   }
   if (input) {
@@ -2005,7 +2019,7 @@ function gotoLevel(index) {
   const status = levelStatusList(levels, clearedLevels, levelIndex, adminUnlocked)[index]
   if (!status || !status.unlocked) {
     sfx.blocked()
-    showToast('MÀN CHƠI ĐANG KHÓA // HOÀN THÀNH MÀN TRƯỚC ĐỂ MỞ')
+    showToast(t('toast.levelLocked'))
     return false
   }
   // A level that is only open because of the admin code must not change the
@@ -2052,7 +2066,7 @@ function gotoLevel(index) {
   levelTimes.length = 0
   loadLevel(index, { announce: false, restore: false })
   writeGameSave(gameState)
-  showToast(levels[index].sector + ' // ' + levels[index].title, 2600)
+  showToast(levelSector(levels[index], settings.lang) + ' // ' + levelTitle(levels[index], settings.lang), 2600)
   return true
 }
 
@@ -2132,8 +2146,10 @@ function applyLanguage() {
   updateArchiveUI()
   updateSoundLabel()
   if (level) {
-    if (level.kind === 'rift') updateRiftHud()
-    else updateHUD()
+    if (level.kind === 'rift') {
+      rift.hint = levelHint(level, settings.lang)
+      updateRiftHud()
+    } else updateHUD()
   }
   echoWing?.refresh()
   firstPerson?.refresh()
@@ -2352,14 +2368,22 @@ function update(dt) {
     if (p.downed || p.lost) continue
     if (it.shift && !shifted) {
       if (prisonActive()) {
+        blockedKind = 'prison'
         blockedTimer = 46
         sfx.blocked()
         shiftBlockedByPrison = true
-        showToast('DIMENSIONAL SHIFT: SEALED', 1400)
+        showToast(t('toast.shiftSealed'), 1400)
       } else if (!canShift(shiftNow)) {
+        // Still inside the 1s recharge: show the cooldown feedback only.
+        blockedKind = 'cooldown'
         blockedTimer = 24
         sfx.blocked()
         shiftBlockedByCooldown = true
+      } else if (shiftDestinationBlocker()) {
+        // Destination is occupied: separate message, no cooldown started.
+        blockedKind = 'blocked'
+        blockedTimer = 60
+        sfx.blocked()
       } else if (tryShift(shiftNow)) {
         shifted = shiftWorld()
       }
@@ -2376,7 +2400,7 @@ function update(dt) {
       jb.flags.prisonCollapsePlayed = true
       prisonSealOff()
       sfx.prisonBreak?.()
-      showToast('DIMENSIONAL COLLAPSE // KẾT GIỚI SỤP ĐỔ', 1800)
+      showToast(t('toast.prisonCollapseDone'), 1800)
     }
     if (jailerDone(jb) && !jb.jailerDone) {
       jb.jailerDoneAt = cb.t
@@ -2479,8 +2503,8 @@ function update(dt) {
         if (coreHintTimer <= 0) {
           coreHintTimer = 180
           sfx.blocked()
-          if (!expectedGateOpen(gameState, level)) showToast('LÕI ĐANG NGỦ // CẦN ĐÁNH THỨC ĐỦ 3 ẤN KÝ')
-          else showToast('QUẢN NGỤC VẪN CÒN // HẠ NÓ TRƯỚC KHI CHẠM LÕI')
+          if (!expectedGateOpen(gameState, level)) showToast(t('toast.coreAsleep'))
+          else showToast(t('toast.wardenAlive'))
         }
       } else {
         // Turning-point snapshot: lets the player return here after any ending.
@@ -2514,7 +2538,7 @@ function update(dt) {
     if (coreHintTimer <= 0) {
       coreHintTimer = 180
       sfx.blocked()
-      showToast('LỐI THOÁT ĐANG KHÓA // HOÀN THÀNH NHIỆM VỤ TRƯỚC')
+      showToast(t('toast.exitLocked'))
     }
   }
   if (doorReady && !level.finalCore && atDoor) {
@@ -3470,17 +3494,23 @@ function draw() {
     ctx.save()
     ctx.globalAlpha = Math.min(1, blockedTimer / 20)
     ctx.textAlign = 'center'
-    ctx.font = 'bold 13px monospace'
+    ctx.font = 'bold 12px monospace'
     const lead = cb.players[0]
-    const tx = Math.max(110, Math.min(790, lead.x))
+    const tx = Math.max(150, Math.min(750, lead.x))
     const ty = Math.max(30, lead.y - 92)
-    const msg = t('shift.cooldown')
+    const blockedMsg = blockedKind === 'blocked' || blockedKind === 'prison'
+    const msg = blockedKind === 'blocked'
+      ? t('shift.blocked')
+      : blockedKind === 'prison'
+        ? t('shift.prisonBlocked')
+        : t('shift.cooldown')
+    const msgColor = blockedMsg ? '#ff5268' : '#c9a3ff'
     const tw = ctx.measureText(msg).width + 20
-    ctx.fillStyle = 'rgba(5,8,15,0.8)'
+    ctx.fillStyle = 'rgba(5,8,15,0.82)'
     ctx.fillRect(tx - tw / 2, ty - 16, tw, 22)
-    ctx.shadowColor = '#ff5268'
+    ctx.shadowColor = msgColor
     ctx.shadowBlur = 10
-    ctx.fillStyle = '#ff5268'
+    ctx.fillStyle = msgColor
     ctx.fillText(msg, tx, ty)
     ctx.restore()
     ctx.textAlign = 'left'
@@ -3594,7 +3624,7 @@ firstPerson = createFirstPerson({
     saveArchive(meta)
     updateArchiveUI()
     writeGameSave(gameState)
-    showToast('GÓC NHÌN ĐÃ MỞ KHÓA // CON ĐƯỜNG TRUE PARALLAX', 3200)
+    showToast(t('toast.fpUnlocked'), 3200)
   },
   onExit: () => {
     autoSave()
@@ -3673,8 +3703,8 @@ modal.addEventListener('click', e => {
 
 window.addEventListener('gamepadconnected', () => {
   const pads = [0, 1].filter(padConnected).length
-  document.querySelector('#menu-pads').textContent = `Đã kết nối ${pads} tay cầm.`
-  showToast('ĐÃ KẾT NỐI TAY CẦM')
+  document.querySelector('#menu-pads').textContent = t('menu.pads', { n: pads })
+  showToast(t('toast.gamepad'))
 })
 
 setInterval(autoSave, 8000)

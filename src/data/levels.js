@@ -32,7 +32,9 @@ export const levels = [
   {
     chapter: 1,
     sector: 'CHAPTER 1 // AWAKENING',
+    sectorEn: 'CHAPTER 1 // AWAKENING',
     title: 'THỨC GIẤC',
+    titleEn: 'AWAKENING',
     introDialogue: 'echo_intro',
     epilogue: 'Có gì đó bên kia vừa nhận ra bạn.',
     start: { x: 90, y: 290 },
@@ -132,7 +134,9 @@ export const levels = [
   {
     chapter: 2,
     sector: 'CHAPTER 2 // THE OTHER SIDE',
+    sectorEn: 'CHAPTER 2 // THE OTHER SIDE',
     title: 'PHÍA BÊN KIA',
+    titleEn: 'THE OTHER SIDE',
     introDialogue: 'ch2_intro',
     epilogue: 'Tín hiệu tắt rồi. Có ai đó đang lắng nghe.',
     start: { x: 90, y: 290 },
@@ -272,7 +276,9 @@ export const levels = [
   {
     chapter: 3,
     sector: 'CHAPTER 3 // THE FORGOTTEN PROJECT',
+    sectorEn: 'CHAPTER 3 // THE FORGOTTEN PROJECT',
     title: 'DỰ ÁN BỊ LÃNG QUÊN',
+    titleEn: 'THE FORGOTTEN PROJECT',
     introDialogue: 'ch3_intro',
     epilogue: 'Lõi đã thức giấc. Một phần ký ức quay về.',
     start: { x: 90, y: 290 },
@@ -420,7 +426,9 @@ export const levels = [
   {
     chapter: 4,
     sector: 'CHAPTER 4 // FRACTURED',
+    sectorEn: 'CHAPTER 4 // FRACTURED',
     title: 'RẠN VỠ',
+    titleEn: 'FRACTURED',
     introDialogue: 'ch4_intro',
     epilogue: 'Hai thế giới vẫn đang rạn. Nhưng bạn đã có đường đi.',
     start: { x: 90, y: 290 },
@@ -570,7 +578,9 @@ export const levels = [
   {
     chapter: 5,
     sector: 'CHAPTER 5 // THE LAST CHOICE',
+    sectorEn: 'CHAPTER 5 // THE LAST CHOICE',
     title: 'LỰA CHỌN CUỐI CÙNG',
+    titleEn: 'THE LAST CHOICE',
     introDialogue: 'ch5_intro',
     epilogue: 'Lựa chọn cuối cùng không nằm ở một câu trả lời. Nó nằm ở mọi việc bạn đã làm.',
     start: { x: 90, y: 290 },

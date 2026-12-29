@@ -40,10 +40,13 @@ const RIFT_1 = {
   chapter: 0,
   sectorId: 'sector-02',
   sector: 'SECTOR 02 // BẾN PHA',
+  sectorEn: 'SECTOR 02 // PHASE DOCK',
   title: 'BẾN PHA',
+  titleEn: 'PHASE DOCK',
   introDialogue: 'rift1_intro',
   epilogue: 'Bạn qua được bến pha. Bậc đá chỉ hiện ở một phía, và bạn bắt đầu tin nó là thật.',
   hint: 'SÀN PHA: ĐỔI THẾ GIỚI (E) ĐỂ ĐI QUA CÂY CẦU CHỈ HIỆN Ở MỘT PHÍA',
+  hintEn: 'PHASE FLOORS: PRESS E TO SHIFT WORLDS AND CROSS A BRIDGE THAT EXISTS ON ONE SIDE ONLY',
   rift: {
     starts: [{ x: 48, y: 452 }, { x: 48, y: 452 }],
     worlds: [
@@ -51,19 +54,19 @@ const RIFT_1 = {
         name: 'WORLD A',
         glow: '#40e0d0',
         solids: [
-          { x: 40, y: 120, w: 70, h: 14, label: 'SÀN PHA A' },
-          { x: 260, y: 36, w: 22, h: 160, label: 'TƯỜNG PHA' }
+          { x: 40, y: 120, w: 70, h: 14, label: 'SÀN PHA A', labelEn: 'PHASE FLOOR A' },
+          { x: 260, y: 36, w: 22, h: 160, label: 'TƯỜNG PHA', labelEn: 'PHASE WALL' }
         ],
         hazards: band(300, 52, ...GAP_A)
       },
       {
         name: 'WORLD B',
         glow: '#d78aff',
-        solids: [{ x: 40, y: 150, w: 70, h: 14, label: 'SÀN PHA B' }],
+        solids: [{ x: 40, y: 150, w: 70, h: 14, label: 'SÀN PHA B', labelEn: 'PHASE FLOOR B' }],
         hazards: band(300, 52, ...GAP_B)
       }
     ],
-    doors: [{ id: 'dock', world: 0, x: 260, y: 196, w: 22, h: 98, flag: 'r1_dockGate', label: 'CỔNG BẾN PHA' }],
+    doors: [{ id: 'dock', world: 0, x: 260, y: 196, w: 22, h: 98, flag: 'r1_dockGate', label: 'CỔNG BẾN PHA', labelEn: 'DOCK GATE' }],
     lasers: [],
     switches: [
       {
@@ -74,7 +77,9 @@ const RIFT_1 = {
         flag: 'r1_dockGate',
         flags: { r1_dockGate: true },
         label: 'CÔNG TẮC ĐỐI PHA',
-        text: 'CÔNG TẮC ĐỐI PHA // CỔNG BẾN PHA (WORLD A) ĐÃ MỞ'
+        labelEn: 'PHASE COUNTER-SWITCH',
+        text: 'CÔNG TẮC ĐỐI PHA // CỔNG BẾN PHA (WORLD A) ĐÃ MỞ',
+        textEn: 'PHASE COUNTER-SWITCH // DOCK GATE (WORLD A) OPEN'
       }
     ],
     // The core stays hidden until every switch objective in the room is done.
@@ -90,29 +95,32 @@ const RIFT_2 = {
   chapter: 1,
   sectorId: 'sector-04',
   sector: 'SECTOR 04 // THƯ VIỆN LỆCH PHA',
+  sectorEn: 'SECTOR 04 // PHASE LIBRARY',
   title: 'THƯ VIỆN LỆCH PHA',
+  titleEn: 'PHASE LIBRARY',
   introDialogue: 'rift2_intro',
   epilogue: 'Hai nửa cổng đồng bộ đã sáng. Thư viện vẫn lệch pha, nhưng lối đi thì hết lệch.',
   hint: 'CỔNG ĐỒNG BỘ CẦN CẢ HAI NỬA // TÌM GƯƠNG ĐIỀU PHỐI LASER',
+  hintEn: 'A SYNC GATE NEEDS BOTH HALVES // FIND THE LASER REDIRECT MIRROR',
   rift: {
     starts: [{ x: 48, y: 452 }, { x: 48, y: 452 }],
     worlds: [
       {
         name: 'WORLD A',
         glow: '#40e0d0',
-        solids: [{ x: 40, y: 180, w: 56, h: 14, label: 'SÀN PHA A' }],
+        solids: [{ x: 40, y: 180, w: 56, h: 14, label: 'SÀN PHA A', labelEn: 'PHASE FLOOR A' }],
         hazards: band(300, 52, ...GAP_A)
       },
       {
         name: 'WORLD B',
         glow: '#d78aff',
-        solids: [{ x: 40, y: 180, w: 56, h: 14, label: 'SÀN PHA B' }],
+        solids: [{ x: 40, y: 180, w: 56, h: 14, label: 'SÀN PHA B', labelEn: 'PHASE FLOOR B' }],
         hazards: band(300, 52, ...GAP_B)
       }
     ],
     doors: [
-      { id: 'syncA', world: 0, x: 260, y: 36, w: 26, h: 258, flag: ['r2_syncA', 'r2_syncB'], label: 'CỔNG ĐỒNG BỘ A' },
-      { id: 'syncB', world: 1, x: 260, y: 36, w: 26, h: 258, flag: ['r2_syncA', 'r2_syncB'], label: 'CỔNG ĐỒNG BỘ B' }
+      { id: 'syncA', world: 0, x: 260, y: 36, w: 26, h: 258, flag: ['r2_syncA', 'r2_syncB'], label: 'CỔNG ĐỒNG BỘ A', labelEn: 'SYNC GATE A' },
+      { id: 'syncB', world: 1, x: 260, y: 36, w: 26, h: 258, flag: ['r2_syncA', 'r2_syncB'], label: 'CỔNG ĐỒNG BỘ B', labelEn: 'SYNC GATE B' }
     ],
     lasers: [
       { id: 'laserA', world: 0, x: 150, y: 36, w: 9, h: 255, flag: 'r2_redir', value: false, label: 'LASER A' },
@@ -127,7 +135,9 @@ const RIFT_2 = {
         flag: 'r2_syncA',
         flags: { r2_syncA: true },
         label: 'NỬA CỔNG A',
-        text: 'NỬA CỔNG A ĐÃ SÁNG // CẦN NỬA B NỮA'
+        labelEn: 'GATE HALF A',
+        text: 'NỬA CỔNG A ĐÃ SÁNG // CẦN NỬA B NỮA',
+        textEn: 'GATE HALF A LIT // HALF B STILL NEEDED'
       },
       {
         id: 'swB',
@@ -137,7 +147,9 @@ const RIFT_2 = {
         flag: 'r2_syncB',
         flags: { r2_syncB: true },
         label: 'NỬA CỔNG B',
-        text: 'NỬA CỔNG B ĐÃ SÁNG // CỔNG ĐỒNG BỘ ĐỦ HAI NỬA'
+        labelEn: 'GATE HALF B',
+        text: 'NỬA CỔNG B ĐÃ SÁNG // CỔNG ĐỒNG BỘ ĐỦ HAI NỬA',
+        textEn: 'GATE HALF B LIT // BOTH HALVES OF THE SYNC GATE ARE OPEN'
       },
       {
         id: 'swRedir',
@@ -147,7 +159,9 @@ const RIFT_2 = {
         flag: 'r2_redir',
         flags: { r2_redir: true },
         label: 'GƯƠNG ĐIỀU PHỐI',
-        text: 'GƯƠNG ĐIỀU PHỐI // LASER A TẮT, LASER B BẬT'
+        labelEn: 'REDIRECT MIRROR',
+        text: 'GƯƠNG ĐIỀU PHỐI // LASER A TẮT, LASER B BẬT',
+        textEn: 'REDIRECT MIRROR // LASER A OFF, LASER B ON'
       }
     ],
     core: { x: 330, y: 260, r: 34 },
@@ -161,29 +175,32 @@ const RIFT_3 = {
   chapter: 2,
   sectorId: 'sector-06',
   sector: 'SECTOR 06 // XƯỞNG ĐỒNG BỘ',
+  sectorEn: 'SECTOR 06 // SYNC WORKSHOP',
   title: 'XƯỞNG ĐỒNG BỘ',
+  titleEn: 'SYNC WORKSHOP',
   introDialogue: 'rift3_intro',
   epilogue: 'Xưởng chạy lại rồi. Công tắc nào ở đây cũng nối sang một thế giới khác.',
   hint: 'CÔNG TẮC TÁC ĐỘNG CHÉO: MỖI NGƯỜI MỞ CỔNG CHO NGƯỜI KIA',
+  hintEn: 'CROSS-WORLD SWITCHES: EACH PLAYER OPENS THE GATE FOR THE OTHER',
   rift: {
     starts: [{ x: 48, y: 452 }, { x: 48, y: 452 }],
     worlds: [
       {
         name: 'WORLD A',
         glow: '#40e0d0',
-        solids: [{ x: 60, y: 220, w: 56, h: 14, label: 'SÀN PHA A' }],
+        solids: [{ x: 60, y: 220, w: 56, h: 14, label: 'SÀN PHA A', labelEn: 'PHASE FLOOR A' }],
         hazards: band(300, 52, ...GAP_A)
       },
       {
         name: 'WORLD B',
         glow: '#d78aff',
-        solids: [{ x: 40, y: 220, w: 56, h: 14, label: 'SÀN PHA B' }],
+        solids: [{ x: 40, y: 220, w: 56, h: 14, label: 'SÀN PHA B', labelEn: 'PHASE FLOOR B' }],
         hazards: band(300, 52, ...GAP_B)
       }
     ],
     doors: [
-      { id: 'gateA', world: 0, x: 260, y: 36, w: 26, h: 258, flag: 'r3_gateA', label: 'CỔNG A' },
-      { id: 'gateB', world: 1, x: 260, y: 36, w: 26, h: 258, flag: 'r3_gateB', label: 'CỔNG B' }
+      { id: 'gateA', world: 0, x: 260, y: 36, w: 26, h: 258, flag: 'r3_gateA', label: 'CỔNG A', labelEn: 'GATE A' },
+      { id: 'gateB', world: 1, x: 260, y: 36, w: 26, h: 258, flag: 'r3_gateB', label: 'CỔNG B', labelEn: 'GATE B' }
     ],
     lasers: [],
     switches: [
@@ -195,7 +212,9 @@ const RIFT_3 = {
         flag: 'r3_gateB',
         flags: { r3_gateB: true },
         label: 'KHÓA CỔNG B',
-        text: 'KHÓA CỔNG B (WORLD B) ĐÃ MỞ'
+        labelEn: 'GATE B LOCK',
+        text: 'KHÓA CỔNG B (WORLD B) ĐÃ MỞ',
+        textEn: 'GATE B LOCK (WORLD B) OPEN'
       },
       {
         id: 'swGateA',
@@ -205,7 +224,9 @@ const RIFT_3 = {
         flag: 'r3_gateA',
         flags: { r3_gateA: true },
         label: 'KHÓA CỔNG A',
-        text: 'KHÓA CỔNG A (WORLD A) ĐÃ MỞ'
+        labelEn: 'GATE A LOCK',
+        text: 'KHÓA CỔNG A (WORLD A) ĐÃ MỞ',
+        textEn: 'GATE A LOCK (WORLD A) OPEN'
       }
     ],
     core: { x: 110, y: 140, r: 34 },
@@ -219,10 +240,13 @@ const RIFT_4 = {
   chapter: 3,
   sectorId: 'sector-08',
   sector: 'SECTOR 08 // ĐỈNH SÓNG',
+  sectorEn: 'SECTOR 08 // WAVE CREST',
   title: 'ĐỈNH SÓNG',
+  titleEn: 'WAVE CREST',
   introDialogue: 'rift4_intro',
   epilogue: 'Đỉnh Sóng im rồi. Cả bốn cơ chế đều mở đường — chỉ còn lõi cuối phía trước.',
   hint: 'KẾT HỢP CẢ BỐN CƠ CHẾ // HAI NGƯỜI MỖI NGƯỜI GIỮ MỘT PHÍA',
+  hintEn: 'ALL FOUR MECHANICS // IN CO-OP, EACH PLAYER HOLDS ONE SIDE',
   rift: {
     starts: [{ x: 48, y: 452 }, { x: 48, y: 452 }],
     worlds: [
@@ -230,8 +254,8 @@ const RIFT_4 = {
         name: 'WORLD A',
         glow: '#40e0d0',
         solids: [
-          { x: 328, y: 240, w: 56, h: 14, label: 'SÀN PHA A' },
-          { x: 40, y: 60, w: 56, h: 14, label: 'SÀN PHA A' }
+          { x: 328, y: 240, w: 56, h: 14, label: 'SÀN PHA A', labelEn: 'PHASE FLOOR A' },
+          { x: 40, y: 60, w: 56, h: 14, label: 'SÀN PHA A', labelEn: 'PHASE FLOOR A' }
         ],
         hazards: [...band(320, 44, ...GAP_A), ...band(150, 44, ...GAP_A)]
       },
@@ -239,17 +263,17 @@ const RIFT_4 = {
         name: 'WORLD B',
         glow: '#d78aff',
         solids: [
-          { x: 40, y: 240, w: 56, h: 14, label: 'SÀN PHA B' },
-          { x: 40, y: 60, w: 56, h: 14, label: 'SÀN PHA B' }
+          { x: 40, y: 240, w: 56, h: 14, label: 'SÀN PHA B', labelEn: 'PHASE FLOOR B' },
+          { x: 40, y: 60, w: 56, h: 14, label: 'SÀN PHA B', labelEn: 'PHASE FLOOR B' }
         ],
         hazards: [...band(320, 44, ...GAP_B), ...band(150, 44, ...GAP_B)]
       }
     ],
     doors: [
-      { id: 'gateMidA', world: 0, x: 260, y: 194, w: 26, h: 126, flag: 'r4_topA', label: 'CỔNG GIỮA A' },
-      { id: 'gateMidB', world: 1, x: 260, y: 194, w: 26, h: 126, flag: 'r4_topB', label: 'CỔNG GIỮA B' },
-      { id: 'gateTopA', world: 0, x: 260, y: 36, w: 26, h: 114, flag: 'r4_exitA', label: 'CỔNG ĐỈNH A' },
-      { id: 'gateTopB', world: 1, x: 260, y: 36, w: 26, h: 114, flag: 'r4_exitB', label: 'CỔNG ĐỈNH B' }
+      { id: 'gateMidA', world: 0, x: 260, y: 194, w: 26, h: 126, flag: 'r4_topA', label: 'CỔNG GIỮA A', labelEn: 'MID GATE A' },
+      { id: 'gateMidB', world: 1, x: 260, y: 194, w: 26, h: 126, flag: 'r4_topB', label: 'CỔNG GIỮA B', labelEn: 'MID GATE B' },
+      { id: 'gateTopA', world: 0, x: 260, y: 36, w: 26, h: 114, flag: 'r4_exitA', label: 'CỔNG ĐỈNH A', labelEn: 'CREST GATE A' },
+      { id: 'gateTopB', world: 1, x: 260, y: 36, w: 26, h: 114, flag: 'r4_exitB', label: 'CỔNG ĐỈNH B', labelEn: 'CREST GATE B' }
     ],
     lasers: [
       { id: 'laserB', world: 1, x: 150, y: 36, w: 9, h: 114, flag: 'r4_redir', value: false, label: 'LASER B' },
@@ -264,7 +288,9 @@ const RIFT_4 = {
         flag: 'r4_topB',
         flags: { r4_topB: true, r4_redir: true },
         label: 'CẦU NỐI B',
-        text: 'CẦU NỐI B // CỔNG GIỮA B MỞ, LASER B ĐỔI HƯỚNG'
+        labelEn: 'BRIDGE B',
+        text: 'CẦU NỐI B // CỔNG GIỮA B MỞ, LASER B ĐỔI HƯỚNG',
+        textEn: 'BRIDGE B // MID GATE B OPEN, LASER B REDIRECTED'
       },
       {
         id: 'sw5',
@@ -274,7 +300,9 @@ const RIFT_4 = {
         flag: 'r4_topA',
         flags: { r4_topA: true },
         label: 'CẦU NỐI A',
-        text: 'CẦU NỐI A // CỔNG GIỮA A MỞ'
+        labelEn: 'BRIDGE A',
+        text: 'CẦU NỐI A // CỔNG GIỮA A MỞ',
+        textEn: 'BRIDGE A // MID GATE A OPEN'
       },
       {
         id: 'sw3',
@@ -284,7 +312,9 @@ const RIFT_4 = {
         flag: 'r4_exitA',
         flags: { r4_exitA: true },
         label: 'KHÓA ĐỈNH A',
-        text: 'KHÓA ĐỈNH A // CỔNG ĐỈNH A MỞ'
+        labelEn: 'CREST LOCK A',
+        text: 'KHÓA ĐỈNH A // CỔNG ĐỈNH A MỞ',
+        textEn: 'CREST LOCK A // CREST GATE A OPEN'
       },
       {
         id: 'sw6',
@@ -294,7 +324,9 @@ const RIFT_4 = {
         flag: 'r4_exitB',
         flags: { r4_exitB: true },
         label: 'KHÓA ĐỈNH B',
-        text: 'KHÓA ĐỈNH B // CỔNG ĐỈNH B MỞ'
+        labelEn: 'CREST LOCK B',
+        text: 'KHÓA ĐỈNH B // CỔNG ĐỈNH B MỞ',
+        textEn: 'CREST LOCK B // CREST GATE B OPEN'
       }
     ],
     core: { x: 84, y: 100, r: 34 },

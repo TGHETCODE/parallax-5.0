@@ -8,6 +8,7 @@
 
 import { game } from './state.js'
 import { rt, blockedAt, rectHit, crateRect } from './world.js'
+import { t } from './settings.js'
 import { spark, ring, shake, floater } from './fx.js'
 
 export const pz = {
@@ -128,7 +129,7 @@ export function updatePuzzles(players, hooks) {
       if (!pl.ambushed && pl.ambush?.length) {
         pl.ambushed = true
         hooks?.spawnEnemies?.(pl.ambush)
-        hooks?.toast?.('BẪY KÍCH HOẠT // GIỮ BỆ ĐỒNG BỘ')
+        hooks?.toast?.(t('toast.trapSyncPad'))
       }
       pl.charge++
       if (pl.charge % 30 === 0) hooks?.sfx?.plate?.()

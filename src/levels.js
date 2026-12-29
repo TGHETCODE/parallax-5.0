@@ -56,3 +56,30 @@ export function levelIndexFor(sectorId, chapter = 0) {
 export function chapterOfLevel(index) {
   return levels[index]?.chapter ?? 0
 }
+
+/* ---------- Localised level names / hints (EN falls back to VI) ---------- */
+
+function langIsEn(lang) {
+  return lang === 'en'
+}
+
+export function levelSector(lv, lang) {
+  if (!lv) return ''
+  return (langIsEn(lang) && lv.sectorEn) || lv.sector || lv.sectorId || ''
+}
+
+export function levelTitle(lv, lang) {
+  if (!lv) return ''
+  return (langIsEn(lang) && lv.titleEn) || lv.title || lv.vi || lv.sectorId || ''
+}
+
+export function levelHint(lv, lang) {
+  if (!lv) return ''
+  return (langIsEn(lang) && lv.hintEn) || lv.hint || ''
+}
+
+export function levelHeading(lv, lang) {
+  const sector = levelSector(lv, lang)
+  const title = levelTitle(lv, lang)
+  return title && title !== sector ? sector + ' // ' + title : sector
+}

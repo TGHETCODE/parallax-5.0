@@ -27,7 +27,8 @@ export const encounters = [
           'BÁO CÁO SỰ CỐ 0412 // KHÔNG GỬI ĐI\n\nMỗi lần Lõi bị chạm vào, lại có các thực thể hình người xuất hiện ở cả hai thế giới. Hệ thống xếp chúng vào loại "dữ liệu hỏng" và ra lệnh tiêu hủy.\n\nNhưng lúc quét, tôi thấy chúng có nhịp tim. Rất chậm, rất xa, nhưng đúng là nhịp tim.\n\nNếu chúng ngã xuống mà chưa tan hẳn, thử chạm vào chúng thay vì chém. Tôi không biết việc đó có tác dụng gì. Tôi chỉ biết chúng có nhìn lại.\n\n— Alden (không đưa vào hệ thống)'
       }
     ],
-    hint: 'SPACE: CHÉM   SHIFT: LƯỚT   F: GIẢI PHÓNG TÀN ẢNH ĐANG TAN'
+    hint: 'SPACE: CHÉM   SHIFT: LƯỚT   F: GIẢI PHÓNG TÀN ẢNH ĐANG TAN',
+    hintEn: 'SPACE: SLASH   SHIFT: DASH   F: SET A FADING REMNANT FREE'
   },
 
   /* ======================= CHAPTER 2 ======================= */
@@ -58,7 +59,8 @@ export const encounters = [
           'LƯU TRỮ // LẦN THỬ #3 // CHỦ THỂ 01\n\nChủ thể tới được trạm tín hiệu. Chủ thể nghe thấy Giọng nói không tên. Chủ thể chọn tin ECHO.\n\nKết quả: chạm lõi, tái tạo, thất bại.\nGhi chú của ECHO: "Đã xóa bản ghi. Khởi động lại từ đầu. Chủ thể sẽ không nhớ."\n\nGhi chú viết tay bên lề: "Nó không xóa họ. Nó để họ lại. Nghe kỹ khi họ ngã xuống."'
       }
     ],
-    hint: 'ĐẨY THÙNG LÊN BỆ ÁP LỰC, HOẶC TỰ ĐỨNG LÊN ĐÓ'
+    hint: 'ĐẨY THÙNG LÊN BỆ ÁP LỰC, HOẶC TỰ ĐỨNG LÊN ĐÓ',
+    hintEn: 'PUSH THE CRATE ONTO THE PRESSURE PLATE, OR STAND ON IT YOURSELF'
   },
 
   /* ======================= CHAPTER 3 ======================= */
@@ -76,7 +78,8 @@ export const encounters = [
       outroDialogue: 'sentinel_down',
       def: { id: 'boss_sentinel', type: 'sentinel', x: 610, y: 280, world: 0 }
     },
-    hint: 'KẺ GÁC CỔNG Ở WORLD A. NHẤN E ĐỔI THẾ GIỚI RỒI ĐÁNH'
+    hint: 'KẺ GÁC CỔNG Ở WORLD A. NHẤN E ĐỔI THẾ GIỚI RỒI ĐÁNH',
+    hintEn: 'THE GATEKEEPER IS IN WORLD A. PRESS E TO SHIFT WORLDS, THEN ATTACK'
   },
 
   /* ======================= CHAPTER 4 ======================= */
@@ -99,7 +102,8 @@ export const encounters = [
           'GIÁM SÁT SINH TRẮC // CƠ SỞ PARALLAX\n\nSố nhịp tim đo được: 2.\nSố chủ thể đã đăng ký: 1.\n\nNhịp tim thứ hai không có trong danh sách nào. Nó xuất hiện từ lần thử thứ tư và lúc nào cũng ở gần Chủ thể 01, cách một cánh cửa, cách một thế giới.\n\nECHO đã nhiều lần đánh dấu nó là "nhiễu". Nhưng nhiễu thì không đập theo nhịp tim của người khác.'
       }
     ],
-    hint: 'BÓNG LẠC DỊCH CHUYỂN GIỮA HAI THẾ GIỚI // CHỈ BỊ THƯƠNG KHI Ở CÙNG THẾ GIỚI VỚI BẠN'
+    hint: 'BÓNG LẠC DỊCH CHUYỂN GIỮA HAI THẾ GIỚI // CHỈ BỊ THƯƠNG KHI Ở CÙNG THẾ GIỚI VỚI BẠN',
+    hintEn: 'PHANTOMS SHIFT BETWEEN WORLDS // THEY ONLY TAKE DAMAGE IN YOUR WORLD'
   },
 
   /* ======================= CHAPTER 5 ======================= */
@@ -120,7 +124,8 @@ export const encounters = [
       outroDialogue: 'warden_down',
       def: { id: 'boss_warden', type: 'warden', x: 770, y: 250, world: 0 }
     },
-    hint: 'QUẢN NGỤC DỊCH CHUYỂN GIỮA HAI THẾ GIỚI // NHẤN E ĐỂ ĐUỔI THEO'
+    hint: 'QUẢN NGỤC DỊCH CHUYỂN GIỮA HAI THẾ GIỚI // NHẤN E ĐỂ ĐUỔI THEO',
+    hintEn: 'THE WARDEN SHIFTS BETWEEN WORLDS // PRESS E TO FOLLOW'
   }
 ]
 

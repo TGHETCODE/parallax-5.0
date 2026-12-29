@@ -17,6 +17,7 @@
 
 import { game, gameState, playerName } from './state.js'
 import { blockedAt, lineClear } from './world.js'
+import { t } from './settings.js'
 import { crateAt, pushCrate, hitCrystals } from './puzzle.js'
 import { spark, ring, floater, shake, stopHit, trail, dust, rise, flash, ember, streak, shards, smoke, ash } from './fx.js'
 import {
@@ -522,7 +523,7 @@ function armorBreakFx(e, hooks) {
   floater(e.x, e.y - e.r - 28, 'GIÁP BÓNG TỐI VỠ', '#e2b6ff', true)
   stopHit(6)
   hooks.sfx.armorBreak?.()
-  hooks.toast?.('GIÁP BÓNG TỐI VỠ // QUẢN NGỤC LỘ LÕI')
+  hooks.toast?.(t('toast.shadowArmorBreak'))
 }
 
 export function damageEnemy(e, dmg, kx, ky, hooks, opts = {}) {
@@ -1705,7 +1706,7 @@ export function aiSentinel(e, hooks) {
       ember(e.x, e.y, '#ff5c3c', 16, 40, 1.6)
       smoke(e.x, e.y + 8, 'rgba(60,10,10,0.42)', 6, 34, 14, 1.2)
       shards(e.x, e.y, METAL.sentinel, 16, 4.2, 46, e.y + 30)
-      hooks.toast?.('SENTINEL-9 // PHÁT ĐIÊN — BIẾN HÌNH')
+      hooks.toast?.(t('toast.sentinelRage'))
       hooks.onBossPhase?.(e, 3)
       summon(
         [
@@ -1722,7 +1723,7 @@ export function aiSentinel(e, hooks) {
       ring(e.x, e.y, '#ffe66d', 6, 96, 24, 3)
       spark(e.x, e.y, '#ffb36b', 26, 4.6, 30, 3)
       ember(e.x, e.y, '#ff8a5c', 10, 34, 1.2)
-      hooks.toast?.('SENTINEL-9 // GIAO THỨC DIỆT TRỪ')
+      hooks.toast?.(t('toast.sentinelProtocol'))
       hooks.onBossPhase?.(e, 2)
       summon(
         [
@@ -2511,7 +2512,7 @@ export function aiWarden(e, hooks) {
     ring(e.x, e.y, '#ff4060', 10, 170, 34, 5)
     spark(e.x, e.y, '#ff4060', 30, 5.6, 30, 3)
     hooks.sfx.transform?.()
-    hooks.toast?.('QUẢN NGỤC // CUỒNG NỘ — GIAI ĐOẠN CUỐI')
+    hooks.toast?.(t('toast.wardenEnrage'))
   }
 
   // Age lingering dark-lance beams.
@@ -2580,7 +2581,7 @@ export function aiWarden(e, hooks) {
         summonAround(e, hooks, 5, { types: ['shard', 'phantom', 'phantom', 'shard', 'phantom'] })
         e.summonT = 0
         hooks.sfx.transform?.()
-        hooks.toast?.('QUẢN NGỤC // BIẾN HÌNH — GIÁP BÓNG TỐI')
+        hooks.toast?.(t('toast.wardenDarkArmor'))
       }
     } else {
       shake(12)
@@ -3437,7 +3438,7 @@ export function aiWarden(e, hooks) {
           spark(e.x, e.y, '#ffffff', 22, 4, 28)
           ring(e.x, e.y, '#c06bff', 8, 86, 26, 3)
           hooks.sfx.phantom()
-          hooks.toast?.('QUẢN NGỤC DỊCH CHUYỂN // NHẤN E ĐỂ ĐUỔI THEO')
+          hooks.toast?.(t('toast.wardenShift'))
         }
         e.invuln = false
         e.wind = 0
