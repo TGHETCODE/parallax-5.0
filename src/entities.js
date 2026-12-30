@@ -59,12 +59,26 @@ function glowSprite(rgb) {
   return cv
 }
 
+// In the combat arena main.js marks the active room clip on the context so
+// additive lighting never spills onto the outer wall margins. Rift rooms
+// already clip to their own panels and leave this unset.
+function beginRoomClip(ctx) {
+  const room = ctx.__arenaClip
+  if (!room) return false
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(room.x0, room.y0, room.x1 - room.x0, room.y1 - room.y0)
+  ctx.clip()
+  return true
+}
+
 /** Soft additive halo drawn from a cached sprite (no-op in Node tests). */
 function halo(ctx, x, y, r, color, alpha = 1) {
   if (!(alpha > 0) || !(r > 0)) return
   const rgb = rgbOf(color)
   const spr = rgb ? glowSprite(rgb) : null
   if (!spr) return
+  const clipped = beginRoomClip(ctx)
   const prevOp = ctx.globalCompositeOperation
   const prevA = ctx.globalAlpha
   ctx.globalCompositeOperation = 'lighter'
@@ -72,6 +86,7 @@ function halo(ctx, x, y, r, color, alpha = 1) {
   ctx.drawImage(spr, x - r, y - r, r * 2, r * 2)
   ctx.globalAlpha = prevA
   ctx.globalCompositeOperation = prevOp
+  if (clipped) ctx.restore()
 }
 
 export const HERO = {
@@ -920,6 +935,7 @@ function roundRectE(ctx, x, y, w, h, r) {
 function drawHeroGhost(ctx, g) {
   const k = Math.max(0, g.life / g.max)
   const spr = heroFrame(g.sprite, 'shift', g.frame || 0)
+  const clipped = beginRoomClip(ctx)
 
   ctx.save()
   ctx.translate(g.x, g.y + 14)
@@ -945,6 +961,7 @@ function drawHeroGhost(ctx, g) {
   ctx.globalAlpha = k * 0.22
   ctx.fillRect(-HERO_SCR / 2 - 2, -26.5, HERO_SCR + 4, 1)
   ctx.restore()
+  if (clipped) ctx.restore()
 }
 
 /** Pixel katana held by KAI, drawn in world space at the swing angle. */
@@ -1612,6 +1629,7 @@ function drawSentinel(ctx, e, t) {
   if (e.state === 'overload' && !f && !stun) {
     const pul = 0.55 + 0.45 * Math.sin(t * 0.5)
     ctx.save()
+    const clipped = beginRoomClip(ctx)
     ctx.globalCompositeOperation = 'lighter'
     ctx.globalAlpha = 0.6 * pul
     ctx.strokeStyle = '#ffe66d'
@@ -1631,6 +1649,7 @@ function drawSentinel(ctx, e, t) {
       ctx.arc(0, 0, 66, 0, TAU)
       ctx.fill()
     }
+    if (clipped) ctx.restore()
     ctx.restore()
   }
 
@@ -1652,6 +1671,7 @@ function drawSentinel(ctx, e, t) {
   // Rage bloom (50% HP): warm orange halo under the shell.
   if (rage && !berserk && !stun) {
     ctx.save()
+    const clipped = beginRoomClip(ctx)
     ctx.globalCompositeOperation = 'lighter'
     if (typeof ctx.createRadialGradient === 'function') {
       const rg = ctx.createRadialGradient(0, 0, 12, 0, 0, 56)
@@ -1663,12 +1683,14 @@ function drawSentinel(ctx, e, t) {
       ctx.arc(0, 0, 56, 0, TAU)
       ctx.fill()
     }
+    if (clipped) ctx.restore()
     ctx.restore()
   }
 
   // Berserk aura (below 30% HP): pulsing red bloom behind the shell.
   if (berserk && !stun) {
     ctx.save()
+    const clipped = beginRoomClip(ctx)
     ctx.globalCompositeOperation = 'lighter'
     const aura = 0.3 + 0.16 * Math.sin(t * 0.35)
     if (typeof ctx.createRadialGradient === 'function') {
@@ -1681,6 +1703,7 @@ function drawSentinel(ctx, e, t) {
       ctx.arc(0, 0, 62, 0, TAU)
       ctx.fill()
     }
+    if (clipped) ctx.restore()
     ctx.restore()
   }
 
@@ -2220,6 +2243,7 @@ function drawWarden(ctx, e, t) {
   // Shadow aura: a dark violet bloom that grows as the Warden loses control.
   if (!f) {
     ctx.save()
+    const clipped = beginRoomClip(ctx)
     ctx.globalCompositeOperation = 'lighter'
     if (typeof ctx.createRadialGradient === 'function') {
       const a = (berserk ? 0.34 : rage ? 0.24 : 0.16) + 0.08 * Math.sin(t * 0.12)
@@ -2233,6 +2257,7 @@ function drawWarden(ctx, e, t) {
       ctx.arc(0, 2, rad, 0, TAU)
       ctx.fill()
     }
+    if (clipped) ctx.restore()
     ctx.restore()
   }
 
@@ -2502,6 +2527,7 @@ function drawWarden(ctx, e, t) {
   // Casting orb: both hands gather a vortex of shadow between them
   if (casting && !f) {
     ctx.save()
+    const clipped = beginRoomClip(ctx)
     ctx.globalCompositeOperation = 'lighter'
     const pulse = 0.7 + 0.3 * Math.sin(t * 0.4)
     if (typeof ctx.createRadialGradient === 'function') {
@@ -2523,6 +2549,7 @@ function drawWarden(ctx, e, t) {
       ctx.arc(0, 6, 12 + i * 3.5, a0, a0 + 1.9)
       ctx.stroke()
     }
+    if (clipped) ctx.restore()
     ctx.restore()
   }
 
@@ -2541,6 +2568,7 @@ function drawWarden(ctx, e, t) {
   // floats above the Warden's hands while the skill winds up.
   if ((e.state === 'void' || e.state === 'strike') && !f) {
     ctx.save()
+    const clipped = beginRoomClip(ctx)
     ctx.globalCompositeOperation = 'lighter'
     const pul = 0.65 + 0.35 * Math.sin(t * 0.45)
     if (typeof ctx.createRadialGradient === 'function') {
@@ -2563,6 +2591,7 @@ function drawWarden(ctx, e, t) {
       ctx.arc(0, -42, 10 + i * 2.6, a0, a0 + 1.7)
       ctx.stroke()
     }
+    if (clipped) ctx.restore()
     ctx.restore()
   }
 

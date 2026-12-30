@@ -6,6 +6,16 @@
    ========================================================================== */
 
 import { settings } from './settings.js'
+import { ARENA } from './world.js'
+
+// Every combat visual effect lives inside the stone room (ARENA). Clipping the
+// effect layers here keeps sparks, shock rings and smoke from lighting the
+// outer wall margins while the room itself stays untouched.
+function clipRoom(ctx) {
+  ctx.beginPath()
+  ctx.rect(ARENA.x0, ARENA.y0, ARENA.x1 - ARENA.x0, ARENA.y1 - ARENA.y0)
+  ctx.clip()
+}
 
 function fxLow() {
   return !!(settings && settings.fx === 'low')
@@ -291,6 +301,7 @@ export function drawFx(ctx) {
   // Smoke: soft ellipses under everything else, fading as they expand.
   if (fx.smoke.length) {
     ctx.save()
+    clipRoom(ctx)
     for (const s of fx.smoke) {
       const k = Math.max(0, s.life / s.max)
       ctx.globalAlpha = k * 0.75
@@ -305,6 +316,7 @@ export function drawFx(ctx) {
   // Metal debris: solid parts, drawn under the additive sparks.
   if (fx.debris.length) {
     ctx.save()
+    clipRoom(ctx)
     for (const d of fx.debris) {
       const k = Math.max(0, d.life / d.max)
       ctx.save()
@@ -328,6 +340,7 @@ export function drawFx(ctx) {
   }
 
   ctx.save()
+  clipRoom(ctx)
   ctx.globalCompositeOperation = 'lighter'
 
   for (const p of fx.parts) {
@@ -406,6 +419,7 @@ export function updateMotes(worldIdx) {
 
 export function drawMotes(ctx, worldIdx, t) {
   ctx.save()
+  clipRoom(ctx)
   ctx.globalCompositeOperation = 'lighter'
   const color = worldIdx === 0 ? '64,224,208' : '215,138,255'
 

@@ -48,7 +48,7 @@ import {
   toggleMute,
   isMuted
 } from './audio.js'
-import { setWorldRuntime, blockedAt } from './world.js'
+import { setWorldRuntime, blockedAt, ARENA } from './world.js'
 import {
   fx,
   resetFx,
@@ -3112,18 +3112,30 @@ function lightSprite(rgb) {
   return cv
 }
 
+// Room clip for every combat lighting layer. The playable floor is ARENA; the
+// 30px stone frame, side columns and top wall band sit outside it and must
+// never receive additive light pools.
+function clipRoom(c) {
+  c.beginPath()
+  c.rect(ARENA.x0, ARENA.y0, ARENA.x1 - ARENA.x0, ARENA.y1 - ARENA.y0)
+  c.clip()
+}
+
 function lightPool(x, y, r, rgb, centerAlpha) {
   const spr = lightSprite(rgb)
   if (!spr || centerAlpha <= 0) return
+  ctx.save()
+  clipRoom(ctx)
   ctx.globalAlpha = Math.min(1, centerAlpha / 0.55)
   ctx.drawImage(spr, x - r, y - r, r * 2, r * 2)
-  ctx.globalAlpha = 1
+  ctx.restore()
 }
 
 const washGrads = new Map()
 
 function drawLighting() {
   ctx.save()
+  clipRoom(ctx)
   ctx.globalCompositeOperation = 'lighter'
   const wi = game.world === 0 ? 0 : 1
   const tint = wi === 0 ? '64,224,208' : '215,138,255'
@@ -3140,7 +3152,7 @@ function drawLighting() {
       washGrads.set(wi, wash)
     }
     ctx.fillStyle = wash
-    ctx.fillRect(0, 0, 900, 560)
+    ctx.fillRect(ARENA.x0, ARENA.y0, ARENA.x1 - ARENA.x0, ARENA.y1 - ARENA.y0)
   }
 
   // Torch light pools on the floor; they flicker independently.
@@ -3177,6 +3189,7 @@ function drawLighting() {
 
 function draw() {
   if (level?.kind === 'rift') {
+    delete ctx.__arenaClip
     ctx.save()
     if (fx.shake > 0.2) {
       ctx.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake)
@@ -3197,6 +3210,9 @@ function draw() {
   const current = worlds[game.world]
 
   ctx.save()
+  // Additive halos (heroes, enemies, boss, overlays) read this clip from halo()
+  // in entities.js, so room light stays inside the stone frame in both worlds.
+  ctx.__arenaClip = ARENA
   if (fx.shake > 0.2) {
     ctx.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake)
   }
@@ -3390,18 +3406,23 @@ function draw() {
 
   // Dimensional Prison barrier: drawn under the fighters so it reads as a
   // deep cage around the arena, never covering the heroes or the Warden.
+  ctx.save()
+  clipRoom(ctx)
   drawDimensionalPrison(ctx, cb.boss, frame, game.world)
+  ctx.restore()
 
   // Combat layer: telegraphs, orbs, then characters depth-sorted by y
+  ctx.save()
+  clipRoom(ctx)
   drawTelegraphs(
     ctx,
     cb.enemies.filter(e => e.world === game.world),
     frame
   )
-
   cb.orbs.forEach(o => {
     if (o.world === game.world) drawOrb(ctx, o, frame)
   })
+  ctx.restore()
 
   const ents = []
   cb.enemies.forEach(e => {
@@ -3415,7 +3436,12 @@ function draw() {
       y: p.y,
       draw: () => {
         drawHero(ctx, p, frame, current.glow)
-        if (p.downed) drawReviveRing(ctx, p, p.reviveP / 72, frame)
+        if (p.downed) {
+          ctx.save()
+          clipRoom(ctx)
+          drawReviveRing(ctx, p, p.reviveP / 72, frame)
+          ctx.restore()
+        }
       }
     })
   })
@@ -3425,19 +3451,28 @@ function draw() {
   drawLastStandScreen(ctx, frame, current.glow)
 
   // Effect 2: awakening cinematic overlay drawn near each active hero.
+  ctx.save()
+  clipRoom(ctx)
   for (const p of cb.players) drawAwakeningOverlay(ctx, p, frame)
+  ctx.restore()
 
   // Effect 3: Jailer victory layer drawn once, behind the vignette.
   drawJailerVictoryLayer(ctx, frame)
 
   // Effect 3: jailer execution scene-level FX (after characters, before UI).
+  ctx.save()
+  clipRoom(ctx)
   drawJailerExecution(ctx, cb.boss, frame)
+  ctx.restore()
 
+  ctx.save()
+  clipRoom(ctx)
   cb.bullets.forEach(b => {
     if (b.world === game.world) drawBullet(ctx, b, frame)
   })
   drawBeams(ctx, cb.beams, frame)
   drawSlashes(ctx, cb.slashes)
+  ctx.restore()
 
   drawLighting()
   drawFx(ctx)
@@ -3455,6 +3490,8 @@ function draw() {
   ctx.drawImage(vignette, 0, 0)
 
   // Effect 1: Last Stand pulse around each living player.
+  ctx.save()
+  clipRoom(ctx)
   for (const p of cb.players) {
     drawLastStandPulse(ctx, p, frame)
   }
@@ -3463,6 +3500,7 @@ function draw() {
   for (const p of cb.players) {
     drawAwakeningOverlay(ctx, p, frame)
   }
+  ctx.restore()
 
   // Effect 3: Jailer execution cinematic.
   // Second-form atmosphere: a deep violet/red edge vignette while the 1.4x
@@ -3588,6 +3626,7 @@ function draw() {
     ctx.restore()
   }
 
+  delete ctx.__arenaClip
   if (game.won && !game.ending) drawWinScreen()
 }
 
