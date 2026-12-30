@@ -19,6 +19,7 @@ Vite + Vanilla JS (ES Modules) + Canvas + Web Audio tự tổng hợp, không d�
 | Lướt | SHIFT | / |
 | Tương tác | F | , |
 | Đổi thế giới (chỉ khi 1P) | E | ; |
+| Xưng thực (khi đủ tích lũy) | Q | ' |
 
 ESC: menu · R: chơi lại sector · M: tắt/bật âm · 1–9: chọn đáp án hội thoại.
 Trong phòng Rift: 1P đổi thế giới bằng E; 2P màn hình chia đôi (P1 World A, P2 World B).

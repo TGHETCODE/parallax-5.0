@@ -281,6 +281,7 @@ Nhấn để trở về lối thoát.</p>
                   <div><b>/</b> <span data-i18n="menu.ctl2c">lướt</span></div>
                   <div><b>,</b> <span data-i18n="menu.ctl2d">tương tác / cứu đồng đội</span></div>
                   <div><b>;</b> <span data-i18n="menu.ctl2e">đổi thế giới (khi không ở phòng Rift)</span></div>
+                  <div><b>'</b> <span data-i18n="menu.ctl2f">xưng thực (khi đủ tích lũy)</span></div>
                 </div>
               </div>
             </div>

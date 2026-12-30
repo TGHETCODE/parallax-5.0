@@ -225,6 +225,7 @@ export function syncRiftCoop(nextCoop) {
   }
 
   if (!nextCoop && p2) {
+    if (rift.players.some(p => p.downed || p.lost || p.reviveP > 0)) return false
     if (riftBlockedAt(room, 0, p1.x, p1.y) || riftHarmAt(room, 0, p1.x, p1.y)) {
       const s = startOf(room, 0)
       p1.x = s.x

@@ -3,8 +3,8 @@
    Turns keyboard and gamepad state into one "intent" object per player.
 
    Keyboard, same machine:
-     P1 (KAI)   W A S D move   SPACE attack   SHIFT dash   F interact   E shift world
-     P2 (MIRA)  arrows move    .     attack   /     dash   ,   interact ;   shift world
+     P1 (KAI)   W A S D move   SPACE attack   SHIFT dash   F interact   E shift world   Q Awaken
+     P2 (MIRA)  arrows move    .     attack   /     dash   ,   interact ;   shift world   ' Awaken
    Gamepads (standard mapping): pad 1 -> P1, pad 2 -> P2
      left stick / d-pad move, A attack, B dash, X interact, Y shift world
    ========================================================================== */
@@ -16,7 +16,7 @@ export const KEYMAP = [
   },
   {
     up: 'arrowup', down: 'arrowdown', left: 'arrowleft', right: 'arrowright',
-    attack: '.', dash: '/', interact: ',', shift: ';', awaken: 'q'
+    attack: '.', dash: '/', interact: ',', shift: ';', awaken: "'"
   }
 ]
 
@@ -80,11 +80,8 @@ export function padConnected(index) {
 }
 
 // Called once per fixed step. Returns an array of intents (index = player).
-export const AWAKEN_KEY = 'q'
-
-// True-key trigger for True Awakening (Effect 2). P1 holds Q to build up
-// the cinematic; it does not conflict with existing movement/attack keys.
-// (P2 has no equivalent key in this build.)
+// True Awakening (Effect 2) has one dedicated key per player (P1: Q, P2: ').
+// Each intent reads only its own key, so one hero can never trigger the other.
 
 export function readIntents(count) {
   const out = []
@@ -118,14 +115,7 @@ export function readIntents(count) {
       down.dash = down.dash || pad.dash
       down.interact = down.interact || pad.interact
       down.shift = down.shift || pad.shift
-      // Q (Effect 2 / True Awakening) — built into intents, edge-triggered.
-      down.awaken = !!keys[AWAKEN_KEY] || !!pad.awaken
-    }
-
-    // P1's Q key: hold to build True Awakening run; P2 has no awaken key.
-    if (i === 0) {
-      const m0 = KEYMAP[0]
-      down.awaken = !!keys[m0.awaken] || !!tapped[m0.awaken] || down.awaken
+      if (pad.awaken) down.awaken = true
     }
 
     const was = prev[i]

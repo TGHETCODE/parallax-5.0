@@ -369,6 +369,16 @@ export function findDownedEnemy(x, y, range = 52) {
   return best
 }
 
+/**
+ * Turn the second player off is unsafe while any hero is downed, lost or
+ * waiting for a revive: removing P2 would take away the only partner who can
+ * revive P1. Returns true when co-op must stay on.
+ */
+export function coopDisableBlocked(players) {
+  if (!Array.isArray(players)) return false
+  return players.some(p => p && (p.downed || p.lost || p.reviveP > 0))
+}
+
 export function findDownedPlayer(forPlayer, range = 50) {
   for (const p of cb.players) {
     if (p === forPlayer || !p.downed || p.lost) continue

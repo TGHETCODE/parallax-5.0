@@ -75,6 +75,7 @@ import {
   makePlayer,
   findDownedEnemy,
   findDownedPlayer,
+  coopDisableBlocked,
   releaseEnemy,
   healPlayers,
   addOrb,
@@ -1174,12 +1175,27 @@ function findFreeSpot(x, y) {
 }
 
 function toggleCoop() {
-  if (ds.isOpen() || cs.isOpen() || game.won || cb.over || menuOpen) return
+  if (ds.isOpen() || cs.isOpen() || menuOpen) return
+  if (game.won || cb.over) {
+    showToast(t('toast.coopBlockedState'))
+    return
+  }
 
   const next = !game.coop
 
+  // Never drop P2 while a hero is downed, lost or mid-revive: the partner is
+  // the only way back up, and P2's data must stay untouched.
+  if (!next) {
+    const players = level?.kind === 'rift' ? rift.players : cb.players
+    if (coopDisableBlocked(players)) {
+      sfx.blocked?.()
+      showToast(t('toast.coopBlockedDown'), 2400)
+      return
+    }
+  }
+
   if (level?.kind === 'rift') {
-    syncRiftCoop(next)
+    if (!syncRiftCoop(next)) return
     game.coop = next
     game.flags.coop = next
     renderFooter()
@@ -1208,8 +1224,15 @@ function toggleCoop() {
     showToast(t('toast.joinedCoop', { p2: playerName(gameState, 'p2') }))
     storyOnce('coopSeen_1', 'coop_ch1', 700)
   } else {
+    // Safe solo switch: keep P1 exactly as is (HP, position, status), drop
+    // only P2's live model. P2's saved position and HP stay in game state.
     cb.coop = false
     cb.players.length = 1
+    const p1 = cb.players[0]
+    if (p1) {
+      p1.__reviving = null
+      game.hp[0] = Math.round(p1.hp)
+    }
     showToast(t('toast.soloMode'))
   }
 
@@ -2470,11 +2493,13 @@ function update(dt) {
     }
   }
 
-  // Effect 2: Q triggers the cinematic for P1 only.
-  const p0 = cb.players[0]
-  const it0 = intents[0]
-  if (p0 && !p0.downed && !p0.lost && it0 && it0.awaken) {
-    if (awakenCanTrigger(p0)) awakenStartCinematic(p0)
+  // Effect 2: each hero triggers their own cinematic with their own key
+  // (P1: Q, P2: '). Charge, active state and conditions stay per player.
+  for (let i = 0; i < cb.players.length; i++) {
+    const p = cb.players[i]
+    const it = intents[i]
+    if (!p || p.downed || p.lost || !it || !it.awaken) continue
+    if (awakenCanTrigger(p)) awakenStartCinematic(p)
   }
 
   // Memory fragments (Chapter 3)
