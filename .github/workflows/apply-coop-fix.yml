@@ -1,0 +1,33 @@
+name: Apply co-op fix patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          cat fixes/coop-b64/p* | tr -d '\n' | base64 -d | gunzip > /tmp/coop-fix.patch
+          git apply --whitespace=nowarn /tmp/coop-fix.patch
+          rm -rf fixes/coop-b64
+      - name: Test
+        run: npm ci --no-audit --no-fund && npm test
+      - name: Commit and remove temp workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-coop-fix.yml
+          git add -A
+          git commit -m "fix: separate P2 Awaken input and safe co-op toggle"
+          git push
