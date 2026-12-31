@@ -99,6 +99,7 @@ import {
   jailerFinalize,
   jailerNeedsDimensionalCollapse,
   jailerPhaseOf,
+  awakenCancelCinematic,
   lockAwakenCinematicInput,
   syncAwakenStateToGameState
 } from './ascension.js'
@@ -1287,6 +1288,7 @@ function showGameOver() {
 }
 
 let jailerCardTimer = null
+let jailerRevealRaf = 0
 let jailerVictoryOpen = false
 function revealJailerCard() {
   clearTimeout(jailerCardTimer)
@@ -1305,7 +1307,11 @@ function showJailerVictory() {
     <div class="jt-title">${esc(t('jailer.victoryTitle'))}</div>
     <div class="jt-sub">${esc(t('jailer.victorySub'))}</div>
     <div class="jt-rule"></div>`
-  requestAnimationFrame(() => {
+  cancelAnimationFrame(jailerRevealRaf)
+  jailerRevealRaf = requestAnimationFrame(() => {
+    jailerRevealRaf = 0
+    // A restart may hide the victory layer before this frame runs.
+    if (jt.classList.contains('hidden')) return
     jt.classList.add('show')
     jt.classList.add('reveal')
   })
@@ -1325,6 +1331,8 @@ function showJailerVictory() {
 
 function hideJailerVictory() {
   clearTimeout(jailerCardTimer)
+  cancelAnimationFrame(jailerRevealRaf)
+  jailerRevealRaf = 0
   jailerVictoryOpen = false
   const jt = document.querySelector('#jailer-text')
   if (jt) {
@@ -2477,6 +2485,11 @@ function update(dt) {
       shake(3)
       flash('#ffb347', 0.16)
       sfx.awakenFlash?.()
+    }
+    // A hero downed mid-cinematic must not finish the transformation:
+    // cancel it, clear the input lock and refund the spent charge.
+    if (p.awakenCinematic && (p.downed || p.lost || p.hp <= 0)) {
+      awakenCancelCinematic(p, { refund: true })
     }
     if (p.awakenActive) awakenCombatExpiration(p, 1)
     if (p.awakenCinematic) awakenAdvanceCinematic(p, 1)

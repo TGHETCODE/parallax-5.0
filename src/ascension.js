@@ -99,6 +99,18 @@ export function awakenStartCinematic(p) {
   return true
 }
 
+/** Cancel an unfinished Awaken cinematic (for example, the hero was downed).
+ *  The input lock is cleared and the spent charge is refunded so the hero can
+ *  trigger again after a revive. Returns true only when something was cancelled. */
+export function awakenCancelCinematic(p, { refund = false } = {}) {
+  if (!p || !p.awakenCinematic) return false
+  p.awakenCinematic = false
+  p.awakenCinematicFrame = 0
+  p.awakenInputLock = 0
+  if (refund) awakenSetCharge(p, TRUE_AWAKENING.maxCharge)
+  return true
+}
+
 export function awakenCinematicPhase(p) {
   if (!p || !p.awakenCinematic) return null
   const f = p.awakenCinematicFrame

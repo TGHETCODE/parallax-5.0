@@ -2,3 +2,5 @@ node_modules/
 dist/.vite/
 PARALLAX_V4.8_FULL.zip
 *.log
+test-results/
+playwright-report/

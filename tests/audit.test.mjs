@@ -18,6 +18,7 @@ import {
   awakenAdvanceCinematic,
   awakenCombatExpiration,
   awakenBuffActive,
+  awakenCancelCinematic,
   lockAwakenCinematicInput
 } from '../src/ascension.js'
 import { readIntents, releaseAll, clearEdges, keys } from '../src/input.js'
@@ -228,6 +229,83 @@ test('gamepad LB/LT triggers Awaken for P1 and P2, edge-triggered and isolated p
     ;[p1, p2] = readIntents(2)
     assert.equal(p1.awaken, true, 'P1 LT triggers P1 Awaken')
     assert.equal(p2.awaken, false, 'P2 pad untouched')
+  } finally {
+    if (desc) Object.defineProperty(globalThis, 'navigator', desc)
+    releaseAll()
+    clearEdges()
+  }
+})
+
+
+test('Awaken cinematic cancellation clears the lock and can refund the full charge', () => {
+  const [kai, mira] = coopSetup()
+  mira.awakenCharge = TRUE_AWAKENING.maxCharge
+  assert.equal(awakenStartCinematic(mira), true)
+  assert.equal(mira.awakenCinematic, true)
+  assert.equal(mira.awakenInputLock, TRUE_AWAKENING.cinematicFrames)
+  assert.equal(awakenCancelCinematic(mira, { refund: true }), true)
+  assert.equal(mira.awakenCinematic, false)
+  assert.equal(mira.awakenCinematicFrame, 0)
+  assert.equal(mira.awakenInputLock, 0)
+  assert.equal(mira.awakenCharge, TRUE_AWAKENING.maxCharge, 'spent charge is refunded')
+  assert.equal(mira.awakenActive, false, 'no free buff after cancellation')
+  assert.equal(awakenCancelCinematic(mira, { refund: true }), false, 'cancelling twice is a no-op')
+  assert.equal(kai.awakenCinematic, false)
+
+  // Cancelling without a buff removes the lock but does not grant a refund.
+  mira.awakenCharge = TRUE_AWAKENING.maxCharge
+  awakenStartCinematic(mira)
+  assert.equal(awakenCancelCinematic(mira), true)
+  assert.equal(mira.awakenCharge, 0)
+  assert.equal(mira.awakenInputLock, 0)
+})
+
+test('gamepad parity: P1 and P2 share movement, attack, dash, interact, shift and Awaken', () => {
+  const desc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const pad = (pressed, axes = [1, 0]) => ({
+    connected: true,
+    axes,
+    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i) }))
+  })
+  const pads = [pad([0, 1, 2, 3, 4]), pad([0, 1, 2, 3, 4])]
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { getGamepads: () => pads },
+    configurable: true
+  })
+  try {
+    releaseAll()
+    clearEdges()
+    let [p1, p2] = readIntents(2)
+    for (const [label, it] of [['P1', p1], ['P2', p2]]) {
+      assert.equal(it.mx, 1, label + ' move X')
+      assert.equal(it.my, 0, label + ' move Y')
+      assert.equal(it.attack, true, label + ' attack')
+      assert.equal(it.dash, true, label + ' dash')
+      assert.equal(it.interact, true, label + ' interact edge')
+      assert.equal(it.interactHeld, true, label + ' interact hold')
+      assert.equal(it.shift, true, label + ' world shift')
+      assert.equal(it.awaken, true, label + ' Awaken')
+    }
+    ;[p1, p2] = readIntents(2)
+    assert.equal(p1.dash, false, 'holding dash is edge-triggered')
+    assert.equal(p2.dash, false)
+    assert.equal(p1.interact, false)
+    assert.equal(p2.interact, false)
+    assert.equal(p1.shift, false)
+    assert.equal(p2.shift, false)
+    assert.equal(p1.awaken, false)
+    assert.equal(p2.awaken, false)
+    assert.equal(p1.attack, true, 'attack stays held')
+    assert.equal(p2.attack, true)
+
+    // Release everything, then LT (6) triggers Awaken on P2 only.
+    pads[0] = pad([], [0, 0])
+    pads[1] = pad([], [0, 0])
+    readIntents(2)
+    pads[1] = pad([6], [0, 0])
+    ;[p1, p2] = readIntents(2)
+    assert.equal(p2.awaken, true, 'P2 LT Awaken')
+    assert.equal(p1.awaken, false)
   } finally {
     if (desc) Object.defineProperty(globalThis, 'navigator', desc)
     releaseAll()
