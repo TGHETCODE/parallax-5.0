@@ -6,7 +6,8 @@
      P1 (KAI)   W A S D move   SPACE attack   SHIFT dash   F interact   E shift world   Q Awaken
      P2 (MIRA)  arrows move    .     attack   /     dash   ,   interact ;   shift world   ' Awaken
    Gamepads (standard mapping): pad 1 -> P1, pad 2 -> P2
-     left stick / d-pad move, A attack, B dash, X interact, Y shift world
+     left stick / d-pad move, A attack, B dash, X interact, Y shift world,
+     LB / LT Awaken
    ========================================================================== */
 
 export const KEYMAP = [
@@ -66,7 +67,8 @@ function readPad(index) {
     attack: b(0) || b(7),
     dash: b(1) || b(5),
     interact: b(2),
-    shift: b(3)
+    shift: b(3),
+    awaken: b(4) || b(6)
   }
 }
 

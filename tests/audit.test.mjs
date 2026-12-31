@@ -12,7 +12,15 @@ import { levels } from '../src/levels.js'
 import { clearSectorProgress } from '../src/progression.js'
 import { setWorldRuntime } from '../src/world.js'
 import { cb, initCombat, updateCombat, makeEnemy, firePistol } from '../src/combat.js'
-import { TRUE_AWAKENING } from '../src/ascension.js'
+import {
+  TRUE_AWAKENING,
+  awakenStartCinematic,
+  awakenAdvanceCinematic,
+  awakenCombatExpiration,
+  awakenBuffActive,
+  lockAwakenCinematicInput
+} from '../src/ascension.js'
+import { readIntents, releaseAll, clearEdges, keys } from '../src/input.js'
 
 function arena() {
   game.world = 0
@@ -127,4 +135,102 @@ test('clearSectorProgress clears boss helper death flags on restart (Sentinel-9 
   assert.equal(s9.flags.dead_boss_warden_add7, undefined)
   assert.equal(s9.flags.dead_boss_sentinel_s1, true, 'other sector boss helpers untouched')
   assert.equal(s9.flags.knowsRemnants, true, 'story flags stay')
+})
+
+
+test('P2 full Awaken flow: apostrophe trigger, 78-frame input lock, active buff, expiration', () => {
+  const [kai, mira] = coopSetup()
+  mira.x = 150
+  kai.x = 100
+  mira.awakenCharge = TRUE_AWAKENING.maxCharge
+  releaseAll()
+  clearEdges()
+
+  // P2 presses apostrophe: only P2 can trigger.
+  keys["'"] = true
+  // readIntents uses edge state from keys; first step sees the key down.
+  let intents = readIntents(2)
+  assert.equal(intents[0].awaken, false, 'P2 key does not reach KAI')
+  assert.equal(intents[1].awaken, true, 'P2 apostrophe reaches MIRA')
+  assert.equal(awakenStartCinematic(mira), true, 'MIRA starts her cinematic')
+  assert.equal(awakenStartCinematic(kai), false, 'KAI has no charge')
+  assert.equal(mira.awakenInputLock, TRUE_AWAKENING.cinematicFrames)
+  assert.equal(kai.awakenCinematic, false)
+
+  // Holding move + attack during the whole cinematic must do nothing for P2.
+  keys.arrowright = true
+  keys['.'] = true
+  const x0 = mira.x
+  for (let f = 0; f < TRUE_AWAKENING.cinematicFrames; f++) {
+    intents = readIntents(2)
+    assert.equal(intents[1].mx, 1, 'raw input reaches the frame before the lock')
+    lockAwakenCinematicInput(cb.players, intents)
+    assert.equal(intents[1].mx, 0, 'locked P2 cannot move')
+    assert.equal(intents[1].attack, false, 'locked P2 cannot attack')
+    assert.equal(intents[1].dash, false, 'locked P2 cannot dash')
+    assert.equal(intents[1].interactHeld, false, 'locked P2 cannot interact')
+    updateCombat(intents, makeHooks())
+    if (mira.awakenCinematic) awakenAdvanceCinematic(mira, 1)
+  }
+  assert.equal(mira.x, x0, 'P2 did not move during the cinematic')
+  assert.equal(mira.awakenActive, true, 'buff turns on after 78 frames')
+  assert.equal(awakenBuffActive(mira), true)
+  assert.equal(mira.awakenInputLock, 0)
+  assert.equal(kai.awakenActive, false, 'KAI is still unaffected')
+
+  // Control returns on the next step.
+  intents = readIntents(2)
+  lockAwakenCinematicInput(cb.players, intents)
+  assert.equal(intents[1].mx, 1, 'P2 input passes once the lock is over')
+
+  // A locked hero's intents are untouched for an unlocked partner.
+  const partnerIntents = [{ mx: 1, my: -1, attack: true, dash: true, shift: true, interact: true, interactHeld: true, awaken: false }, { mx: 1 }]
+  const lockedPlayers = [{ awakenInputLock: 0 }, { awakenInputLock: 5 }]
+  lockAwakenCinematicInput(lockedPlayers, partnerIntents)
+  assert.equal(partnerIntents[0].mx, 1)
+  assert.equal(partnerIntents[0].attack, true)
+  assert.equal(partnerIntents[1].mx, 0)
+  assert.equal(lockedPlayers[1].awakenInputLock, 4)
+
+  // Buff expires after buffFrames.
+  awakenCombatExpiration(mira, TRUE_AWAKENING.buffFrames)
+  assert.equal(mira.awakenActive, false)
+  assert.equal(awakenBuffActive(mira), false)
+  releaseAll()
+  clearEdges()
+})
+
+test('gamepad LB/LT triggers Awaken for P1 and P2, edge-triggered and isolated per pad', () => {
+  const desc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const pad = pressed => ({
+    connected: true,
+    axes: [0, 0],
+    buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i) }))
+  })
+  const pads = [pad([]), pad([4])]
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { getGamepads: () => pads },
+    configurable: true
+  })
+  try {
+    releaseAll()
+    clearEdges()
+    let [p1, p2] = readIntents(2)
+    assert.equal(p1.awaken, false, 'P1 pad has no button pressed')
+    assert.equal(p2.awaken, true, 'P2 LB triggers P2 Awaken')
+    ;[p1, p2] = readIntents(2)
+    assert.equal(p2.awaken, false, 'holding LB is edge-triggered')
+
+    // Release pad 2, then press LT (6) on pad 1.
+    pads[1] = pad([])
+    readIntents(2)
+    pads[0] = pad([6])
+    ;[p1, p2] = readIntents(2)
+    assert.equal(p1.awaken, true, 'P1 LT triggers P1 Awaken')
+    assert.equal(p2.awaken, false, 'P2 pad untouched')
+  } finally {
+    if (desc) Object.defineProperty(globalThis, 'navigator', desc)
+    releaseAll()
+    clearEdges()
+  }
 })

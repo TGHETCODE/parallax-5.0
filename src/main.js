@@ -99,6 +99,7 @@ import {
   jailerFinalize,
   jailerNeedsDimensionalCollapse,
   jailerPhaseOf,
+  lockAwakenCinematicInput,
   syncAwakenStateToGameState
 } from './ascension.js'
 import { isHardcore, hcBossStageLabel, hcBossEnraged } from './hardcore.js'
@@ -2380,6 +2381,10 @@ function update(dt) {
 
   const intents = readIntents(level?.kind === 'rift' ? (game.coop ? 2 : 1) : cb.players.length)
 
+  // Effect 2: input lock during the Awaken cinematic. Applied before movement,
+  // attacks, shifts and interacts so the lock covers the whole cinematic.
+  lockAwakenCinematicInput(cb.players, intents)
+
   if (intents.some(it => it.mx || it.my || it.attack)) game.started = true
   if (game.started) game.elapsed += dt
 
@@ -2483,16 +2488,6 @@ function update(dt) {
     document.body.classList.toggle('awaken-burst', cb.players.some(p => p.awakenBurst && !p.downed && !p.lost))
     document.body.classList.toggle('prison', prisonActive() || !!(cb.boss && !cb.boss.dead && prisonBarrierActive(cb.boss)))
     document.body.classList.toggle('hc', isHardcore())
-  }
-
-  // Effect 2: input lock during cinematic.
-  for (let i = 0; i < cb.players.length; i++) {
-    const p = cb.players[i]
-    const it = intents[i]
-    if (p.awakenInputLock > 0) {
-      it.mx = 0; it.my = 0; it.attack = false; it.dash = false; it.shift = false; it.interact = false; it.interactHeld = false
-      p.awakenInputLock--
-    }
   }
 
   // Effect 2: each hero triggers their own cinematic with their own key

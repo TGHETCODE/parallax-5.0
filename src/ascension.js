@@ -137,6 +137,27 @@ export function awakenSwingMul(p) {
   return TRUE_AWAKENING.swingMul
 }
 
+/** Apply the True Awakening cinematic input lock to this step's intents.
+ *  Must run before movement, attacks, shifts or interacts are processed so the
+ *  whole cinematic locks the hero (P1 and P2 alike). */
+export function lockAwakenCinematicInput(players, intents) {
+  if (!Array.isArray(players) || !Array.isArray(intents)) return
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i]
+    const it = intents[i]
+    if (!p || !it || !(p.awakenInputLock > 0)) continue
+    it.mx = 0
+    it.my = 0
+    it.attack = false
+    it.dash = false
+    it.shift = false
+    it.interact = false
+    it.interactHeld = false
+    it.awaken = false
+    p.awakenInputLock--
+  }
+}
+
 export function syncAwakenStateToGameState(p) {
   if (!p || !gameState.players) return
   const idx = p.id
