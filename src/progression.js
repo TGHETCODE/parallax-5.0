@@ -287,7 +287,13 @@ export function clearSectorProgress(state, level) {
   const bossId = rule?.boss || null
   for (const key of Object.keys(f)) {
     if (re.test(key)) delete f[key]
-    else if (bossId && (key === 'dead_' + bossId || key === 'bossintro_' + bossId)) delete f[key]
+    else if (
+      bossId &&
+      (key === 'dead_' + bossId || key.startsWith('dead_' + bossId + '_') || key === 'bossintro_' + bossId)
+    ) {
+      // Also clear the boss's summoned helpers (dead_<boss>_s1, _b1, _add0...).
+      delete f[key]
+    }
   }
   // Relay / seal / barrier flags belong to the sector.
   for (const r of level.relays || []) if (r.flag) delete f[r.flag]

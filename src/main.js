@@ -674,9 +674,10 @@ const hooks = {
     // line holds for a beat, then the outro transmission plays and only after
     // it ends is the "continue" card offered.
     const wardenVictory = e.type === 'warden' && !!e.jailerDone
+    const token = runToken
     setTimeout(() => {
       const play = () => {
-        if (levelIndex !== lv) return
+        if (token !== runToken || levelIndex !== lv) return
         if (ds.isOpen()) {
           setTimeout(play, 500)
           return
@@ -1245,6 +1246,7 @@ function toggleCoop() {
 
 function showMenu() {
   menuOpen = true
+  releaseAll()
   menuContinue.disabled = !loadedFromSave
   if (nameP1Input) nameP1Input.value = playerName(gameState, 'p1')
   if (nameP2Input) nameP2Input.value = playerName(gameState, 'p2')

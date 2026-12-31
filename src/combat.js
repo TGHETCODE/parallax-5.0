@@ -735,6 +735,13 @@ function updateBullets(hooks) {
             if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r) {
               const n = Math.hypot(b.vx, b.vy) || 1
               if (damageEnemy(e, b.dmg, b.vx / n, b.vy / n, hooks)) {
+                // MIRA's Pulse Pistol builds True Awakening charge from real hits and kills.
+                if (b.pid !== undefined) {
+                  const owner = cb.players.find(q => q.id === b.pid)
+                  if (owner) {
+                    awakenAddCharge(owner, TRUE_AWAKENING.chargePerHit + (e.dead ? TRUE_AWAKENING.chargePerKill : 0))
+                  }
+                }
                 if (b.burn) {
                   e.burn = Math.max(e.burn, b.burn)
                   e.burnFx = b.kind === 'lance' ? 'plasma' : 'fire'
@@ -1115,9 +1122,10 @@ export function firePistol(p, hooks) {
     for (const e of cb.enemies) {
       if (e.dead || e.world !== game.world) continue
       if (distanceToSegment(e.x, e.y, sx, sy, end.x, end.y) > e.r + BEAM_HALF) continue
-      const hit = damageEnemy(e, Math.round(BEAM_DMG * awakenBurstMul(p)), dx * 4, dy * 4, hooks)
+      const hit = damageEnemy(e, Math.round(BEAM_DMG * outgoingDmgMul(p)), dx * 4, dy * 4, hooks)
       if (hit) {
         beamHits++
+        awakenAddCharge(p, TRUE_AWAKENING.chargePerHit + (e.dead ? TRUE_AWAKENING.chargePerKill : 0))
         e.burn = 90
         e.burnFx = 'plasma'
         spark(e.x, e.y - 4, '#bff4ff', 14, 4, 22, 2.6)
@@ -1202,7 +1210,8 @@ export function firePistol(p, hooks) {
     vy: Math.sin(ang) * 10.2,
     world: game.world,
     owner: 'player',
-    dmg: Math.round(8 * awakenBurstMul(p)),
+    pid: p.id,
+    dmg: Math.round(8 * outgoingDmgMul(p)),
     r: 4,
     life: 64,
     color: '#ff8fb0',
