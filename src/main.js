@@ -472,7 +472,17 @@ function updatePlayersHud() {
   if (playersHud.children.length !== cb.players.length + 1) buildPlayersHud()
 
   const sig = cb.players
-    .map(p => [Math.ceil(p.hp), p.downed ? 1 : 0, p.lost ? 1 : 0, p.dashCd <= 0 ? 1 : 0].join('.'))
+    .map(p => [
+      Math.ceil(p.hp),
+      p.downed ? 1 : 0,
+      p.lost ? 1 : 0,
+      p.dashCd <= 0 ? 1 : 0,
+      Math.round(p.awakenCharge || 0),
+      p.awakenActive ? 1 : 0,
+      p.awakenCinematic ? 1 : 0,
+      p.awakenBurst ? 1 : 0,
+      p.lastStand ? 1 : 0
+    ].join('.'))
     .join('|') +
     '|' + (game.combat.remnantsSpared || 0) + '|' + (game.combat.remnantsEliminated || 0) + '|' + (game.stats.bond || 0)
 

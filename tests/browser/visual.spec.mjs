@@ -58,6 +58,7 @@ test('HUD renders both hero panels, Awaken meter, HP bar and shift widget', asyn
     p2.hp = 64
     p2.awakenCharge = 50
     p2.awakenActive = true
+    p2.awakenBuffRemaining = 300
     p2.dashCd = 22
     P.tick(1)
     const panels = [...document.querySelectorAll('#players-hud .ph')]
@@ -82,6 +83,14 @@ test('HUD renders both hero panels, Awaken meter, HP bar and shift widget', asyn
       bossHidden: document.querySelector('#boss-bar').classList.contains('hidden'),
       canvasLit: lit
     }
+  }
+  // Charge-only change must refresh the meter without any HP/status change.
+  const chargeOnly = await page.evaluate(() => {
+    const P = window.__PARALLAX__
+    const p2 = P.cb.players[1]
+    p2.awakenCharge = 75
+    P.tick(1)
+    return document.querySelector('.ph-1 .ph-awaken-fill')?.style.width || ''
   })
   expect(hud.panels).toHaveLength(2)
   expect(hud.panels[0].hp).toBe('70')
@@ -89,6 +98,7 @@ test('HUD renders both hero panels, Awaken meter, HP bar and shift widget', asyn
   expect(hud.panels[1].hp).toBe('64')
   expect(hud.panels[1].awakenWidth).toBe('50%')
   expect(hud.panels[1].classes).toContain('awakened')
+  expect(chargeOnly).toBe('75%')
   expect(parseFloat(hud.panels[1].dashWidth)).toBeGreaterThan(0)
   expect(hud.panels[0].rect.width).toBeGreaterThan(80)
   expect(hud.panels[0].rect.height).toBeGreaterThan(30)
