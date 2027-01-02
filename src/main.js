@@ -111,6 +111,8 @@ import { prisonBarrierActive } from './jailer.js'
 import { frameGate, playerActionGate } from './frameGate.js'
 import { createLifecycle } from './lifecycle.js'
 import { createJailerOverlay } from './jailerOverlay.js'
+import { createPlayerHud } from './playerHud.js'
+import { readBossRuntime, applyBossRuntime } from './bossRuntime.js'
 import { keys,
   tapped,
   readIntents,
@@ -152,7 +154,7 @@ import {
 import { npcFrame, HERO_FRAME_W, HERO_FRAME_H } from './heroSprites.js'
 import { createEchoWing } from './escape.js'
 import { createFirstPerson } from './firstperson.js'
-import { rift, initRift, updateRift, drawRift, syncRiftCoop, drawPlayerHpChip } from './puzzles.js'
+import { rift, initRift, updateRift, drawRift, syncRiftCoop, syncRiftToGame, drawPlayerHpChip } from './puzzles.js'
 import { settings, saveSettings, t, applyI18n, applyBodySettings, rpgDetail } from './settings.js'
 import { resetShiftClock, restoreShiftCooldown, canShift, startShiftCooldown, cooldownRemaining, shiftBlockReason, prisonSealOn, prisonSealOff, prisonActive, SHIFT_COOLDOWN } from './dimension.js'
 import { 
@@ -223,14 +225,18 @@ function markSectorCleared(sectorId) {
 function captureRuntimeForSave() {
   if (!level || !level.kind) return
   if (level.kind === 'combat' && cb.players.length) {
-    // Keep positions, HP and the per-player runtime block in sync at save time.
+    // Keep positions, HP, per-player runtime and the active boss in sync.
     syncPositions()
     const clock = gameState.shiftClock
     gameState.runtime.shiftCooldown = clock
       ? Math.max(0, Math.min(SHIFT_COOLDOWN, Math.round(clock.allowedAt - performance.now())))
       : 0
+    gameState.runtime.boss = readBossRuntime(cb.boss)
   } else if (level.kind === 'rift') {
+    // Rift positions and HP live on rift.players; copy them into the save.
+    syncRiftToGame()
     gameState.runtime.shiftCooldown = 0
+    gameState.runtime.boss = null
   }
 }
 
@@ -328,6 +334,7 @@ let coreHintTimer = 0
 let shiftEffect = 0
 let newRecord = false
 let lastTime = performance.now()
+let loopPaused = false
 let shiftBlockedByPrison = false
 let shiftBlockedByCooldown = false
 let lastShiftFeedbackFrame = 0
@@ -401,155 +408,36 @@ function renderFooter() {
   coopBtn.classList.toggle('on', game.coop)
 }
 
-let hudSig = ''
+const playerHud = createPlayerHud({
+  cb,
+  game,
+  t,
+  esc,
+  isHardcore,
+  hcBossStageLabel,
+  hcBossEnraged,
+  prisonActive,
+  cooldownRemaining,
+  shiftBlockReason,
+  playersHud,
+  bossBar,
+  bossName,
+  bossFill,
+  bossArmor,
+  bossArmorNum,
+  bossArmorFill
+})
 
 function buildPlayersHud() {
-  playersHud.innerHTML =
-    cb.players
-      .map(
-        p => `
-      <div class="ph ph-${p.id}" data-id="${p.id}">
-        <div class="ph-top">
-          <span class="ph-name">P${p.id + 1} // ${p.name}</span>
-          <span class="ph-hp">100</span>
-        </div>
-        <div class="ph-bar"><i></i></div>
-        <div class="ph-awaken"><i class="ph-awaken-fill"></i></div>
-        <div class="ph-dash"><i></i></div>
-      </div>`
-      )
-      .join('') +
-    '<div class="ph-stats" id="ph-stats"></div>'
-  hudSig = ''
+  playerHud.build()
 }
 
-let lastShiftState = ''
 function updateShiftHud() {
-  const now = performance.now()
-  const rem = cooldownRemaining(now)
-  const reason = shiftBlockReason(now)
-  const shiftEl = document.querySelector('#shift-cooldown')
-  const shiftIcon = document.querySelector('#shift-cooldown-icon')
-  const shiftState = document.querySelector('#shift-cooldown-state')
-  if (!shiftEl) return
-  if (prisonActive()) {
-    shiftEl.classList.add('prison')
-    shiftEl.classList.remove('cooldown', 'ready')
-    shiftEl.title = t('shift.prisonSealed')
-    if (shiftIcon) shiftIcon.style.setProperty('--cf', '0')
-    if (shiftState) shiftState.textContent = t('shift.sealed')
-  } else if (reason === 'cooldown') {
-    shiftEl.classList.add('cooldown')
-    shiftEl.classList.remove('prison', 'ready')
-    shiftEl.title = t('shift.cooldownTip')
-    // Ring fills from 0 to 1 during the 1s recharge; the number shows what is left.
-    if (shiftIcon) shiftIcon.style.setProperty('--cf', String(Math.max(0, Math.min(1, 1 - rem))))
-    if (shiftState) shiftState.textContent = Math.max(0, rem).toFixed(1) + 's'
-  } else {
-    shiftEl.classList.remove('cooldown', 'prison')
-    shiftEl.classList.add('ready')
-    shiftEl.title = t('shift.readyTip')
-    if (shiftIcon) shiftIcon.style.setProperty('--cf', '1')
-    if (shiftState) shiftState.textContent = t('shift.ready')
-  }
-  const bossForWarn = cb.boss
-  const warning = document.querySelector('#boss-warning')
-  if (warning) {
-    const charging = bossForWarn && !bossForWarn.dead && bossForWarn.state === 'prisonCharge'
-    const prisonOn = prisonActive() || !!(bossForWarn && !bossForWarn.dead && bossForWarn.prisonActive)
-    warning.classList.toggle('hidden', !charging && !prisonOn)
-    warning.classList.toggle('charging', !!charging && !prisonOn)
-    warning.classList.toggle('active', prisonOn)
-    const wt = document.querySelector('#boss-warning-title')
-    const ws = document.querySelector('#boss-warning-sub')
-    if (wt) wt.textContent = prisonOn ? t('boss.warningTitle') : t('boss.chargingTitle')
-    if (ws) ws.textContent = prisonOn ? t('boss.warningSub') : t('boss.chargingSub')
-    lastShiftState = prisonOn ? 'prison' : reason
-  }
+  playerHud.updateShiftHud()
 }
 
 function updatePlayersHud() {
-  if (playersHud.children.length !== cb.players.length + 1) buildPlayersHud()
-
-  const sig = cb.players
-    .map(p => [
-      Math.ceil(p.hp),
-      p.downed ? 1 : 0,
-      p.lost ? 1 : 0,
-      p.dashCd <= 0 ? 1 : 0,
-      Math.round(p.awakenCharge || 0),
-      p.awakenActive ? 1 : 0,
-      p.awakenCinematic ? 1 : 0,
-      p.awakenBurst ? 1 : 0,
-      p.lastStand ? 1 : 0
-    ].join('.'))
-    .join('|') +
-    '|' + (game.combat.remnantsSpared || 0) + '|' + (game.combat.remnantsEliminated || 0) + '|' + (game.stats.bond || 0)
-
-  if (sig !== hudSig) {
-    hudSig = sig
-    for (const p of cb.players) {
-      const el = playersHud.querySelector('.ph-' + p.id)
-      if (!el) continue
-      el.querySelector('.ph-bar i').style.width = (p.hp / p.maxHp) * 100 + '%'
-      el.querySelector('.ph-hp').textContent = p.lost ? t('hud.lost') : p.downed ? t('hud.down') : Math.ceil(p.hp)
-      el.classList.toggle('down', p.downed || p.lost)
-      el.classList.toggle('low', !p.downed && p.hp <= 30)
-      // Effect 1: Last Stand state class for the HUD panel.
-      el.classList.toggle('last-stand', !!p.lastStand)
-      // Effect 2: Awakening charge / active indicators.
-      const chargePct = p.awakenCharge > 0 ? Math.round((p.awakenCharge / 100) * 100) : 0
-      const cEl = el.querySelector('.ph-awaken-fill')
-      if (cEl) cEl.style.width = chargePct + '%'
-      el.classList.toggle('awakened', !!p.awakenActive || !!p.awakenCinematic)
-      // Effect 5: Awakening Burst (HP < 30%).
-      el.classList.toggle('burst', !!p.awakenBurst && !p.downed && !p.lost)
-    }
-    const stats = playersHud.querySelector('#ph-stats')
-    stats.innerHTML =
-      `<span title="${esc(t('hud.sparedTitle'))}">${esc(t('hud.spared'))} <b>${game.combat.remnantsSpared || 0}</b></span>` +
-      `<span title="${esc(t('hud.killedTitle'))}">${esc(t('hud.killed'))} <b>${game.combat.remnantsEliminated || 0}</b></span>` +
-      (game.coop ? `<span title="${esc(t('hud.bondTitle'))}">${esc(t('hud.bond'))} <b>${game.stats.bond || 0}</b></span>` : '')
-  }
-
-  for (const p of cb.players) {
-    const el = playersHud.querySelector('.ph-' + p.id + ' .ph-dash i')
-    if (el) el.style.width = (1 - Math.max(0, p.dashCd) / 56) * 100 + '%'
-  }
-
-  const boss = cb.boss
-  if (boss && !boss.dead) {
-    bossBar.classList.remove('hidden')
-    const darkForm = (boss.formScale || 1) > 1
-    bossName.textContent =
-      boss.name +
-      (darkForm ? '  //  DẠNG BÓNG TỐI' : '') +
-      (boss.invuln ? '  //  ' + t('hud.invuln') : '')
-    bossFill.style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%'
-    bossBar.classList.toggle('shielded', !!boss.invuln)
-    bossBar.classList.toggle('dark-form', darkForm)
-    const phaseEl = document.querySelector('#boss-phase')
-    if (phaseEl) {
-      const label = boss.type === 'warden' ? hcBossStageLabel(boss) : 'BOSS'
-      phaseEl.textContent = (isHardcore() ? 'HARDCORE // ' : '') + label + (!!boss.prisonActive || boss.state === 'prisonCharge' ? '  //  DIMENSIONAL PRISON' : '')
-    }
-    bossBar.classList.toggle('prison', !!(boss.prisonActive || boss.state === 'prisonCharge'))
-    bossBar.classList.toggle('hc', isHardcore())
-    bossBar.classList.toggle('enraged', isHardcore() && (!!boss.enrage || hcBossEnraged(boss)))
-
-    // Virtual armor bar: a separate gauge under the real HP bar. It only
-    // appears while the armor has points and is never mixed into HP.
-    const hasArmor = boss.armorMax > 0 && boss.armor > 0
-    bossArmor?.classList.toggle('hidden', !hasArmor)
-    if (hasArmor) {
-      const pct = Math.max(0, Math.min(100, (boss.armor / boss.armorMax) * 100))
-      if (bossArmorFill) bossArmorFill.style.width = pct + '%'
-      if (bossArmorNum) bossArmorNum.textContent = Math.ceil(boss.armor) + ' / ' + boss.armorMax
-    }
-  } else {
-    bossBar.classList.add('hidden')
-    bossArmor?.classList.add('hidden')
-  }
+  playerHud.updatePlayersHud()
 }
 
 /* ------------------------------------------------------------------ */
@@ -990,6 +878,7 @@ function loadLevel(index, opts = {}) {
       gameState.runtime.players = { p1: freshPlayerRuntime(), p2: freshPlayerRuntime() }
     }
     gameState.runtime.shiftCooldown = 0
+    if (!restore) gameState.runtime.boss = null
     jailerOverlay.hide()
     document.body.classList.toggle('hc', isHardcore())
     const started = initRift(level, { coop: game.coop, restore })
@@ -1070,6 +959,7 @@ function loadLevel(index, opts = {}) {
     levelTimes[index] = undefined
     gameState.runtime.players = { p1: freshPlayerRuntime(), p2: freshPlayerRuntime() }
     gameState.runtime.shiftCooldown = 0
+    gameState.runtime.boss = null
   } else {
     if (level.quest) {
       const prev = game.nodesOn
@@ -1155,6 +1045,8 @@ function ensureBossSilently() {
   if (!b || bossDefeated() || !bossTriggered()) return
   game.flags['bossintro_' + b.def.id] = true
   spawnBoss()
+  // Resume an active boss fight from the saved snapshot instead of a full reset.
+  if (cb.boss) applyBossRuntime(cb.boss, gameState.runtime.boss)
 }
 
 function startIntro(index) {
@@ -2156,6 +2048,21 @@ function openSettingsModal() {
         seg('fx', [['full', t('set.fxFull')], ['low', t('set.fxLow')]], settings.fx)
       )}
       ${row(
+        t('set.palette'),
+        t('set.paletteNote'),
+        seg('palette', [['default', t('set.paletteDefault')], ['colorblind', t('set.paletteCB')]], settings.palette)
+      )}
+      ${row(
+        t('set.shake'),
+        t('set.shakeNote'),
+        seg('shake', [['full', t('set.shakeFull')], ['low', t('set.shakeLow')], ['off', t('set.shakeOff')]], settings.shake)
+      )}
+      ${row(
+        t('set.flash'),
+        t('set.flashNote'),
+        seg('flash', [['full', t('set.flashFull')], ['low', t('set.flashLow')], ['off', t('set.flashOff')]], settings.flash)
+      )}
+      ${row(
         t('set.sound'),
         t('set.soundNote'),
         seg('sound', [['1', t('set.on')], ['0', t('set.off')]], settings.sound ? '1' : '0')
@@ -2174,6 +2081,9 @@ function openSettingsModal() {
       else if (group === 'quality') settings.quality = val === 'low' ? 'low' : 'high'
       else if (group === 'crt') settings.crt = val === '1'
       else if (group === 'fx') settings.fx = val === 'low' ? 'low' : 'full'
+      else if (group === 'palette') settings.palette = val === 'colorblind' ? 'colorblind' : 'default'
+      else if (group === 'shake') settings.shake = val === 'off' || val === 'low' ? val : 'full'
+      else if (group === 'flash') settings.flash = val === 'off' || val === 'low' ? val : 'full'
       else if (group === 'sound') {
         settings.sound = val === '1'
         if (isMuted() === settings.sound) toggleMute()
@@ -2204,7 +2114,7 @@ function applyLanguage() {
   }
   echoWing?.refresh()
   firstPerson?.refresh()
-  hudSig = ''
+  playerHud.invalidate()
   if (cb.players.length) updatePlayersHud()
   const pads = [0, 1].filter(padConnected).length
   const padsEl = document.querySelector('#menu-pads')
@@ -3669,6 +3579,12 @@ function sceneFrozen() {
 let hadDrawnFrame = false
 
 function gameLoop(now) {
+  if (loopPaused) {
+    // Deterministic visual tests drive the loop with tick()/render().
+    lastTime = now
+    requestAnimationFrame(gameLoop)
+    return
+  }
   const dt = Math.min(100, now - lastTime)
   lastTime = now
 
@@ -3709,7 +3625,7 @@ echoWing = createEchoWing({
     autoSave()
     updateHUD()
     updateArchiveUI()
-    hudSig = ''
+    playerHud.invalidate()
     if (cb.players.length) updatePlayersHud()
   }
 })
@@ -3720,7 +3636,7 @@ firstPerson = createFirstPerson({
     autoSave()
     updateHUD()
     updateArchiveUI()
-    hudSig = ''
+    playerHud.invalidate()
     if (cb.players.length) updatePlayersHud()
   },
   onSolve: () => {
@@ -3868,6 +3784,11 @@ window.__PARALLAX__ = {
   },
   get menuOpen() {
     return menuOpen
+  },
+  setLoopPaused(v) {
+    loopPaused = !!v
+    acc = 0
+    lastTime = performance.now()
   },
   tick(n = 1) {
     for (let i = 0; i < n; i++) update(1000 / 60)
