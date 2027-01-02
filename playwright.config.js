@@ -6,6 +6,14 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
+  snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
+  expect: {
+    toHaveScreenshot: {
+      animations: 'disabled',
+      caret: 'hide',
+      maxDiffPixelRatio: 0.02
+    }
+  },
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure'
