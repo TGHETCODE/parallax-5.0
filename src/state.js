@@ -24,6 +24,12 @@
    }
    ========================================================================== */
 
+import {
+  freshPlayerRuntime,
+  normalizePlayerRuntime,
+  SHIFT_COOLDOWN_MS
+} from './playerRuntime.js'
+
 export const SAVE_VERSION = 4
 export const SAVE_KEY = 'parallax-save-v4'
 export const META_KEY = 'parallax-archive-v4'
@@ -155,7 +161,10 @@ export function freshRuntime() {
     pickupsGot: [],
     coopGot: [false, false],
     positions: { p1: { x: 90, y: 290 }, p2: { x: 60, y: 330 } },
-    hp: [100, 100]
+    hp: [100, 100],
+    // Additive v4 extension. Older saves load with these defaults.
+    players: { p1: freshPlayerRuntime(), p2: freshPlayerRuntime() },
+    shiftCooldown: 0
   }
 }
 
@@ -270,6 +279,10 @@ function normalizeRuntime(rawRuntime, rawTop, rawPlayers) {
   const hp0 = hpSrc.length ? hpSrc[0] : legacyHp[0]
   const hp1 = hpSrc.length ? hpSrc[1] : legacyHp[1]
 
+  // v4 extension: per-player runtime block. Legacy saves without it use defaults.
+  const rpSrc = isObj(r.players) ? r.players : {}
+  const topRpSrc = isObj(rawTop.players) ? rawTop.players : {}
+
   return {
     gateOpen: !!(r.gateOpen ?? rawTop.gateOpen),
     collected: !!(r.collected ?? rawTop.collected),
@@ -283,7 +296,12 @@ function normalizeRuntime(rawRuntime, rawTop, rawPlayers) {
       p1: normalizePoint(posSrc.p1 ?? legacyP1, base.positions.p1),
       p2: normalizePoint(posSrc.p2 ?? legacyP2, base.positions.p2)
     },
-    hp: [toClamped(hp0, 0, 100, base.hp[0]), toClamped(hp1, 0, 100, base.hp[1])]
+    hp: [toClamped(hp0, 0, 100, base.hp[0]), toClamped(hp1, 0, 100, base.hp[1])],
+    players: {
+      p1: normalizePlayerRuntime(rpSrc.p1 ?? topRpSrc.p1),
+      p2: normalizePlayerRuntime(rpSrc.p2 ?? topRpSrc.p2)
+    },
+    shiftCooldown: toClamped(r.shiftCooldown ?? rawTop.shiftCooldown, 0, SHIFT_COOLDOWN_MS, 0)
   }
 }
 

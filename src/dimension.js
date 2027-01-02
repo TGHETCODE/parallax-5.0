@@ -6,8 +6,9 @@
    ========================================================================== */
 
 import { gameState } from './state.js'
+import { SHIFT_COOLDOWN_MS } from './playerRuntime.js'
 
-export const SHIFT_COOLDOWN = 1000 // ms
+export const SHIFT_COOLDOWN = SHIFT_COOLDOWN_MS // ms
 
 // Per-run clock. Reset on run start / level load so stale timers cannot carry
 // into a new session.
@@ -50,6 +51,15 @@ export function canShift(now) {
 export function startShiftCooldown(now) {
   const c = ensureShiftClock()
   c.allowedAt = now + SHIFT_COOLDOWN
+  return c.allowedAt
+}
+
+// Restore a saved cooldown remainder (0..SHIFT_COOLDOWN ms). A fresh clock is
+// created when the restored state has none.
+export function restoreShiftCooldown(remainingMs, now = performance.now()) {
+  const c = ensureShiftClock()
+  const remain = Math.max(0, Math.min(SHIFT_COOLDOWN, Number(remainingMs) || 0))
+  c.allowedAt = remain > 0 ? now + remain : 0
   return c.allowedAt
 }
 

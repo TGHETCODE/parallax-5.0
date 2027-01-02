@@ -22,6 +22,7 @@
    ========================================================================== */
 
 import { game, gameState, applyEffects, playerName } from './state.js'
+import { restorePlayerHp } from './playerRuntime.js'
 import { RIFT_W, RIFT_H, RIFT_BOUNDS } from './data/rift-rooms.js'
 import { drawHero } from './entities.js'
 import { sfx } from './audio.js'
@@ -128,7 +129,7 @@ function makeRiftPlayer(room, id, wi, pos, hp) {
     atkT: 0,
     shotT: 0,
     downed: false,
-    hp: Math.min(100, Math.max(1, Math.round(Number(hp) || 100)))
+    hp: restorePlayerHp(hp)
   }
 }
 

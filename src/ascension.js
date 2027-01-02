@@ -6,6 +6,11 @@
    ========================================================================== */
 
 import { gameState } from './state.js'
+import {
+  AWAKEN_MAX_CHARGE,
+  AWAKEN_CINEMATIC_FRAMES,
+  AWAKEN_BUFF_FRAMES
+} from './playerRuntime.js'
 
 /* --------------------------------------------------------------------------
    Effect 1 — LAST STAND (Death's Edge), HP < 10%
@@ -62,11 +67,11 @@ export function lastStandPulseFps(p, frame) {
    -------------------------------------------------------------------------- */
 
 export const TRUE_AWAKENING = Object.freeze({
-  maxCharge: 100,
+  maxCharge: AWAKEN_MAX_CHARGE,
   chargePerHit: 8,
   chargePerKill: 14,
-  cinematicFrames: 78,
-  buffFrames: 540,
+  cinematicFrames: AWAKEN_CINEMATIC_FRAMES,
+  buffFrames: AWAKEN_BUFF_FRAMES,
   swingMul: 1.30
 })
 
@@ -168,16 +173,6 @@ export function lockAwakenCinematicInput(players, intents) {
     it.awaken = false
     p.awakenInputLock--
   }
-}
-
-export function syncAwakenStateToGameState(p) {
-  if (!p || !gameState.players) return
-  const idx = p.id
-  if (!gameState.players[idx]) return
-  gameState.players[idx].awakenActive = p.awakenActive
-  gameState.players[idx].awakenCinematic = p.awakenCinematic
-  gameState.players[idx].awakenCharge = awakenCharge(p)
-  gameState.players[idx].awakenBurst = !!p.awakenBurst
 }
 
 /* --------------------------------------------------------------------------

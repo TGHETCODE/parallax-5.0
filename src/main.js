@@ -91,8 +91,6 @@ import {
   awakenAdvanceCinematic,
   awakenCombatExpiration,
   awakenSwingMul,
-  anyAwakenCinematic,
-  anyAwakenActive,
   jailerStartExecution,
   jailerAdvance,
   jailerDone,
@@ -100,11 +98,19 @@ import {
   jailerNeedsDimensionalCollapse,
   jailerPhaseOf,
   awakenCancelCinematic,
-  lockAwakenCinematicInput,
-  syncAwakenStateToGameState
+  lockAwakenCinematicInput
 } from './ascension.js'
+import {
+  freshPlayerRuntime,
+  readPlayerRuntime,
+  applyPlayerRuntime,
+  resolveRestoredHp
+} from './playerRuntime.js'
 import { isHardcore, hcBossStageLabel, hcBossEnraged } from './hardcore.js'
 import { prisonBarrierActive } from './jailer.js'
+import { frameGate, playerActionGate } from './frameGate.js'
+import { createLifecycle } from './lifecycle.js'
+import { createJailerOverlay } from './jailerOverlay.js'
 import { keys,
   tapped,
   readIntents,
@@ -148,7 +154,7 @@ import { createEchoWing } from './escape.js'
 import { createFirstPerson } from './firstperson.js'
 import { rift, initRift, updateRift, drawRift, syncRiftCoop, drawPlayerHpChip } from './puzzles.js'
 import { settings, saveSettings, t, applyI18n, applyBodySettings, rpgDetail } from './settings.js'
-import { resetShiftClock, canShift, startShiftCooldown, cooldownRemaining, shiftBlockReason, prisonSealOn, prisonSealOff, prisonActive } from './dimension.js'
+import { resetShiftClock, restoreShiftCooldown, canShift, startShiftCooldown, cooldownRemaining, shiftBlockReason, prisonSealOn, prisonSealOff, prisonActive, SHIFT_COOLDOWN } from './dimension.js'
 import { 
   brickWall,
   drawArenaBackdrop,
@@ -214,7 +220,22 @@ function markSectorCleared(sectorId) {
   if (markLevelCleared(clearedLevels, sectorId, levels)) saveClearedLevels(clearedLevels)
 }
 
+function captureRuntimeForSave() {
+  if (!level || !level.kind) return
+  if (level.kind === 'combat' && cb.players.length) {
+    // Keep positions, HP and the per-player runtime block in sync at save time.
+    syncPositions()
+    const clock = gameState.shiftClock
+    gameState.runtime.shiftCooldown = clock
+      ? Math.max(0, Math.min(SHIFT_COOLDOWN, Math.round(clock.allowedAt - performance.now())))
+      : 0
+  } else if (level.kind === 'rift') {
+    gameState.runtime.shiftCooldown = 0
+  }
+}
+
 function writeGameSave(state) {
+  captureRuntimeForSave()
   if (!adminJumpBase) return writeSave(state)
   const live = state.progress
   state.progress = { ...adminJumpBase }
@@ -253,13 +274,24 @@ function formatTime(ms) {
   )
 }
 
+// UI timers and run-scoped timers are owned by separate lifecycles. A level
+// load / restart calls runTimers.clearAll(), so stale callbacks cannot fire.
+const timers = createLifecycle()
+const runTimers = createLifecycle()
+const jailerOverlay = createJailerOverlay({
+  isDialogueOpen: () => !!ds?.isOpen(),
+  timers,
+  runTimers,
+  t,
+  esc
+})
 let toastTimer = null
 
 function showToast(text, ms = 2200) {
   toastEl.textContent = text
   toastEl.classList.add('show')
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms)
+  timers.clearTimeout(toastTimer)
+  toastTimer = timers.setTimeout(() => toastEl.classList.remove('show'), ms)
 }
 
 function updateArchiveUI() {
@@ -524,13 +556,13 @@ function storyOnce(flag, dialogueId, delay = 500) {
     if (token !== runToken) return
     if (game.won) return
     if (ds.isOpen() || cs.isOpen() || menuOpen) {
-      setTimeout(tryStart, 600)
+      runTimers.setTimeout(tryStart, 600)
       return
     }
     ds.start(dialogueId, handleDialogueEnd)
   }
 
-  setTimeout(tryStart, delay)
+  runTimers.setTimeout(tryStart, delay)
 }
 
 function coopStory(index) {
@@ -546,7 +578,7 @@ function showChapterHint(index) {
     ? levelHint(lv, settings.lang)
     : (settings.lang === 'en' && ex.hintEn) || ex.hint
   const token = runToken
-  if (hint) setTimeout(() => { if (token === runToken) showToast(hint, 4200) }, 500)
+  if (hint) runTimers.setTimeout(() => { if (token === runToken) showToast(hint, 4200) }, 500)
 }
 
 function bumpOnce(idFlag, fxSpec) {
@@ -677,11 +709,11 @@ const hooks = {
     // it ends is the "continue" card offered.
     const wardenVictory = e.type === 'warden' && !!e.jailerDone
     const token = runToken
-    setTimeout(() => {
+    runTimers.setTimeout(() => {
       const play = () => {
         if (token !== runToken || levelIndex !== lv) return
         if (ds.isOpen()) {
-          setTimeout(play, 500)
+          runTimers.setTimeout(play, 500)
           return
         }
         ds.start(b.outroDialogue, ctx => {
@@ -698,7 +730,7 @@ const hooks = {
             showToast(t('toast.corePathOpen'))
             handleDialogueEnd(ctx)
           }
-          if (wardenVictory) revealJailerCard()
+          if (wardenVictory) jailerOverlay.reveal()
         })
       }
       play()
@@ -902,6 +934,7 @@ function ensureBoss() {
 function loadLevel(index, opts = {}) {
   const { restore = false, announce = false } = opts
   runToken++
+  runTimers.clearAll()
   sceneFade = 24
 
   levelIndex = index
@@ -943,7 +976,11 @@ function loadLevel(index, opts = {}) {
     clearEdges()
     resetFx()
     resetShiftClock()
-    hideJailerVictory()
+    if (!restore) {
+      gameState.runtime.players = { p1: freshPlayerRuntime(), p2: freshPlayerRuntime() }
+    }
+    gameState.runtime.shiftCooldown = 0
+    jailerOverlay.hide()
     document.body.classList.toggle('hc', isHardcore())
     const started = initRift(level, { coop: game.coop, restore })
     if (restore) sanitizeStateForLevel(gameState, level)
@@ -1021,6 +1058,8 @@ function loadLevel(index, opts = {}) {
     game.elapsed = 0
     game.started = false
     levelTimes[index] = undefined
+    gameState.runtime.players = { p1: freshPlayerRuntime(), p2: freshPlayerRuntime() }
+    gameState.runtime.shiftCooldown = 0
   } else {
     if (level.quest) {
       const prev = game.nodesOn
@@ -1030,7 +1069,13 @@ function loadLevel(index, opts = {}) {
       const prev = game.pickupsGot
       game.pickupsGot = level.pickups.map((_, i) => !!prev[i])
     }
-    game.hp = game.hp.map(h => (h <= 0 ? 40 : h))
+    // Unified HP restore rule (same as rift): a saved downed hero stays at
+    // 0 HP; a standing hero with legacy 0 HP restores at the safe floor (40).
+    const savedPlayers = gameState.runtime.players
+    game.hp = [
+      resolveRestoredHp(game.hp[0], savedPlayers.p1),
+      resolveRestoredHp(game.hp[1], savedPlayers.p2)
+    ]
   }
 
   // Re-derive gates and validate the restored runtime from central rules so
@@ -1043,10 +1088,13 @@ function loadLevel(index, opts = {}) {
   setWorldRuntime(level)
   initPuzzles(extras)
   resetFx()
-  // A fresh level or a loaded save starts with world-shift ready: stale
-  // cooldown timestamps and any old prison seal are cleared here.
+  // A fresh level starts with world-shift ready; a loaded save restores the
+  // saved cooldown remainder. Stale timestamps and prison seals are cleared.
   resetShiftClock()
-  hideJailerVictory()
+  if (restore && gameState.runtime.shiftCooldown > 0) {
+    restoreShiftCooldown(gameState.runtime.shiftCooldown)
+  }
+  jailerOverlay.hide()
   document.body.classList.toggle('hc', isHardcore())
   initMotes()
   initCombat({
@@ -1055,6 +1103,12 @@ function loadLevel(index, opts = {}) {
     hp: game.hp,
     enemies: extras.enemies
   })
+  if (restore) {
+    const savedPlayers = gameState.runtime.players
+    for (const p of cb.players) {
+      applyPlayerRuntime(p, p.id === 1 ? savedPlayers.p2 : savedPlayers.p1)
+    }
+  }
   setBossMusic(false)
 
   frame = 0
@@ -1098,7 +1152,7 @@ function startIntro(index) {
   if (!lv?.introDialogue) return
 
   const token = runToken
-  setTimeout(() => {
+  runTimers.setTimeout(() => {
     if (token !== runToken) return
     if (levelIndex !== index || ds.isOpen() || cs.isOpen() || game.won || menuOpen) return
     ds.start(lv.introDialogue, ctx => {
@@ -1129,7 +1183,7 @@ function startNewGame(opts = {}) {
 
   resetShiftClock()
   prisonSealOff()
-  hideJailerVictory()
+  jailerOverlay.hide()
   document.body.classList.toggle('hc', hardcore)
   document.body.classList.remove('prison')
   resetFx()
@@ -1285,62 +1339,6 @@ function showGameOver() {
   const text = game.coop ? t('gameover.coop', { p1: n1, p2: n2 }) : t('gameover.solo', { p1: n1 })
   document.querySelector('#gameover-text').textContent = text
   gameoverEl.classList.remove('hidden')
-}
-
-let jailerCardTimer = null
-let jailerRevealRaf = 0
-let jailerVictoryOpen = false
-function revealJailerCard() {
-  clearTimeout(jailerCardTimer)
-  jailerVictoryOpen = true
-  const card = document.querySelector('#jailer-continue-card')
-  if (card) card.classList.remove('hidden')
-}
-
-function showJailerVictory() {
-  const jt = document.querySelector('#jailer-text')
-  if (!jt) return
-  jt.classList.remove('hidden')
-  jt.innerHTML = `
-    <div class="jt-rule"></div>
-    <div class="jt-kicker">${esc(t('jailer.victoryKicker'))}</div>
-    <div class="jt-title">${esc(t('jailer.victoryTitle'))}</div>
-    <div class="jt-sub">${esc(t('jailer.victorySub'))}</div>
-    <div class="jt-rule"></div>`
-  cancelAnimationFrame(jailerRevealRaf)
-  jailerRevealRaf = requestAnimationFrame(() => {
-    jailerRevealRaf = 0
-    // A restart may hide the victory layer before this frame runs.
-    if (jt.classList.contains('hidden')) return
-    jt.classList.add('show')
-    jt.classList.add('reveal')
-  })
-  // The victory line holds on screen while the outro transmission plays; the
-  // card is revealed when that transmission ends (see onBossDown). Fallback
-  // timer in case the encounter has no outro dialogue.
-  clearTimeout(jailerCardTimer)
-  const waitCard = () => {
-    if (ds.isOpen()) {
-      jailerCardTimer = setTimeout(waitCard, 400)
-      return
-    }
-    revealJailerCard()
-  }
-  jailerCardTimer = setTimeout(waitCard, 7000)
-}
-
-function hideJailerVictory() {
-  clearTimeout(jailerCardTimer)
-  cancelAnimationFrame(jailerRevealRaf)
-  jailerRevealRaf = 0
-  jailerVictoryOpen = false
-  const jt = document.querySelector('#jailer-text')
-  if (jt) {
-    jt.classList.remove('show', 'reveal')
-    jt.classList.add('hidden')
-    jt.innerHTML = ''
-  }
-  document.querySelector('#jailer-continue-card')?.classList.add('hidden')
 }
 
 function hideGameOver() {
@@ -1761,7 +1759,7 @@ function shiftWorld(forced = false) {
 
   if (levelIndex === 0 && target === 1 && !game.flags.heardVoice) {
     const token = runToken
-    setTimeout(() => {
+    runTimers.setTimeout(() => {
       if (token !== runToken) return
       if (levelIndex !== 0 || ds.isOpen() || game.won || game.flags.heardVoice) return
       game.flags.heardVoice = true
@@ -1878,7 +1876,7 @@ function showEnding(id, isNew = false) {
   endingEl.classList.remove('hidden')
   // Always open the ending at the very top (never keep an old scroll offset).
   endingEl.scrollTop = 0
-  requestAnimationFrame(() => {
+  timers.requestAnimationFrame(() => {
     endingEl.scrollTop = 0
   })
   endingEl.querySelector('#ending-restart')?.addEventListener('click', () => {
@@ -2052,7 +2050,7 @@ function submitAdminCode() {
     input.classList.remove('shake')
     void input.offsetWidth
     input.classList.add('shake')
-    setTimeout(() => input.classList.remove('shake'), 460)
+    timers.setTimeout(() => input.classList.remove('shake'), 460)
   }
   return false
 }
@@ -2207,18 +2205,6 @@ function applyLanguage() {
 /*  INPUT                                                              */
 /* ------------------------------------------------------------------ */
 
-function isBlockedByOverlay() {
-  return (
-    menuOpen ||
-    echoWing?.isOpen() ||
-    firstPerson?.isOpen() ||
-    cs.isOpen() ||
-    !modal.classList.contains('hidden') ||
-    !endingEl.classList.contains('hidden') ||
-    !gameoverEl.classList.contains('hidden')
-  )
-}
-
 window.addEventListener('keydown', e => {
   const tag = e.target && e.target.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
@@ -2242,9 +2228,9 @@ window.addEventListener('keydown', e => {
 
   // JAILER EXECUTION victory card: [R] / Enter close the presentation and give
   // control back to the level (the Warden's defeat and open exit are kept).
-  if (jailerVictoryOpen && (key === 'r' || key === 'enter') && !e.repeat) {
+  if (jailerOverlay.isOpen() && (key === 'r' || key === 'enter') && !e.repeat) {
     e.preventDefault()
-    hideJailerVictory()
+    jailerOverlay.hide()
     return
   }
 
@@ -2349,21 +2335,35 @@ function syncPositions() {
     game.player.x = a.x
     game.player.y = a.y
     game.hp[0] = Math.round(a.hp)
+    gameState.runtime.players.p1 = readPlayerRuntime(a)
   }
   if (b) {
     game.p2.x = b.x
     game.p2.y = b.y
     game.hp[1] = Math.round(b.hp)
+    gameState.runtime.players.p2 = readPlayerRuntime(b)
   }
 }
 
 function update(dt) {
-  if (menuOpen || cs.isOpen() || echoWing?.isOpen() || firstPerson?.isOpen()) return
-
-  if (fx.hitStop > 0) {
+  const gate = frameGate({
+    menuOpen,
+    echoWingOpen: echoWing?.isOpen(),
+    firstPersonOpen: firstPerson?.isOpen(),
+    cutsceneOpen: cs.isOpen(),
+    modalOpen: !modal.classList.contains('hidden'),
+    endingOpen: !endingEl.classList.contains('hidden'),
+    gameOverOpen: !gameoverEl.classList.contains('hidden'),
+    hitStop: fx.hitStop,
+    combatOver: cb.over,
+    dialogueOpen: ds.isOpen(),
+    gameWon: game.won
+  })
+  if (gate.tickHitStop) {
     fx.hitStop--
     return
   }
+  if (!gate.proceed) return
 
   frame++
   updateFx()
@@ -2377,7 +2377,7 @@ function update(dt) {
   if (sceneFade > 0) sceneFade--
   updateShiftHud()
 
-  if (cb.over) {
+  if (gate.reason === 'combatOver') {
     if (gameOverTimer > 0) {
       gameOverTimer--
       if (gameOverTimer === 0 && !gameOverShown) showGameOver()
@@ -2385,7 +2385,7 @@ function update(dt) {
     return
   }
 
-  if (game.won || ds.isOpen()) return
+  if (!gate.worldActive) return
 
   const intents = readIntents(level?.kind === 'rift' ? (game.coop ? 2 : 1) : cb.players.length)
 
@@ -2416,8 +2416,9 @@ function update(dt) {
   for (let i = 0; i < cb.players.length; i++) {
     const p = cb.players[i]
     const it = intents[i]
-    if (p.downed || p.lost) continue
-    if (it.shift && !shiftAttempted && !shifted) {
+    const pg = playerActionGate(p, { prison: prisonActive() })
+    if (!pg.active) continue
+    if (it.shift && !shiftAttempted && !shifted && pg.canAttemptShift) {
       shiftAttempted = true
       if (prisonActive()) {
         blockedKind = 'prison'
@@ -2464,7 +2465,7 @@ function update(dt) {
       jb.jailerDoneAt = cb.t
       jailerFinalize(jb, hooks)
       prisonSealOff()
-      showJailerVictory()
+      jailerOverlay.show()
       hooks.onBossDown?.(jb)
     }
   }
@@ -2493,7 +2494,6 @@ function update(dt) {
     }
     if (p.awakenActive) awakenCombatExpiration(p, 1)
     if (p.awakenCinematic) awakenAdvanceCinematic(p, 1)
-    syncAwakenStateToGameState(p)
   }
   if (frame % 6 === 0) {
     document.body.classList.toggle('last-stand', cb.players.some(p => p.lastStand && !p.downed && !p.lost))
@@ -2508,7 +2508,8 @@ function update(dt) {
   for (let i = 0; i < cb.players.length; i++) {
     const p = cb.players[i]
     const it = intents[i]
-    if (!p || p.downed || p.lost || !it || !it.awaken) continue
+    if (!it || !it.awaken) continue
+    if (!playerActionGate(p).canAwaken) continue
     if (awakenCanTrigger(p)) awakenStartCinematic(p)
   }
 
@@ -3787,7 +3788,7 @@ bindClick('#jailer-continue', () => {
   // Return to gameplay in the SAME sector: the Warden stays defeated, the
   // prison seal is gone and the exit stays open. Never restart the chapter here.
   sfx.open?.()
-  hideJailerVictory()
+  jailerOverlay.hide()
 })
 
 document.querySelector('#modal-close').addEventListener('click', closeModal)

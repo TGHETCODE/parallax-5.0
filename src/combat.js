@@ -45,6 +45,7 @@ import {
   hcOrbChance,
   hcBossEnraged
 } from './hardcore.js'
+import { PLAYER_MAX_HP, DASH_COOLDOWN_FRAMES, REVIVE_FRAMES } from './playerRuntime.js'
 import {
   JAILER,
   voidSlashDmg,
@@ -60,7 +61,7 @@ import {
   WARDEN_EXTRA_SEQ
 } from './jailer.js'
 
-export const PLAYER_MAX_HP = 100
+export { PLAYER_MAX_HP }
 const R = 11
 const SPEED = 3
 const TAU = Math.PI * 2
@@ -1290,7 +1291,7 @@ function updatePlayer(p, it, hooks) {
       p.reviveP = Math.max(0, p.reviveP - 2)
     }
 
-    if (p.reviveP >= 72) {
+    if (p.reviveP >= REVIVE_FRAMES) {
       p.downed = false
       p.hp = hcReviveHp()
       p.inv = 100
@@ -1362,7 +1363,7 @@ function updatePlayer(p, it, hooks) {
     p.dashX = dl ? mx / len : p.aim.x
     p.dashY = dl ? my / len : p.aim.y
     p.dashT = 8
-    p.dashCd = 44
+    p.dashCd = DASH_COOLDOWN_FRAMES
     p.inv = Math.max(p.inv, 18)
     p.swing = null
     p.swingFx = null
