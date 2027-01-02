@@ -1535,3 +1535,23 @@ footer {
     font-size: 10px;
   }
 }
+
+/* Accessibility: colour-blind combat palette (visual only). Danger warnings
+   move to orange/amber and safe cues to blue so they stay distinct. */
+body.cb-palette {
+  --danger: #ffb000;
+}
+body.cb-palette .ph.low .ph-hp,
+body.cb-palette .ph.down .ph-hp {
+  color: #ffb000;
+}
+body.cb-palette .ph.low .ph-bar i,
+body.cb-palette .ph.down .ph-bar i {
+  background: #ffb000;
+}
+body.cb-palette #boss-fill {
+  background: linear-gradient(90deg, #b36b00, #ffb000);
+}
+body.cb-palette #boss-bar.enraged #boss-fill {
+  background: linear-gradient(90deg, #c44f00, #ff7a00);
+}

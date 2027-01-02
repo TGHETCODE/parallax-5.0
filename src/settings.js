@@ -8,7 +8,16 @@
 
 export const SETTINGS_KEY = 'parallax-settings-v4'
 
-const DEFAULTS = Object.freeze({ lang: 'vi', quality: 'high', crt: true, sound: true, fx: 'full' })
+const DEFAULTS = Object.freeze({
+  lang: 'vi',
+  quality: 'high',
+  crt: true,
+  sound: true,
+  fx: 'full',
+  palette: 'default',
+  shake: 'full',
+  flash: 'full'
+})
 
 function readStore() {
   try {
@@ -26,7 +35,10 @@ function normalize(raw) {
     quality: src.quality === 'low' ? 'low' : 'high',
     crt: src.crt !== false,
     sound: src.sound !== false,
-    fx: src.fx === 'low' ? 'low' : 'full'
+    fx: src.fx === 'low' ? 'low' : 'full',
+    palette: src.palette === 'colorblind' ? 'colorblind' : 'default',
+    shake: src.shake === 'off' || src.shake === 'low' ? src.shake : 'full',
+    flash: src.flash === 'off' || src.flash === 'low' ? src.flash : 'full'
   }
 }
 
@@ -75,6 +87,7 @@ const STR = {
     'hud.bondTitle': 'Độ gắn kết của hai người',
     'hud.lost': 'MẤT',
     'hud.down': 'NGÃ',
+    'hud.reviving': 'HỒI SINH {p}%',
     'hud.invuln': 'BẤT KHẢ XÂM PHẠM',
     'hud.hardcore': 'HARDCORE',
 
@@ -276,6 +289,20 @@ const STR = {
     'set.fxNote': 'Giảm rung màn hình, lóe sáng và hạt để dễ chịu hơn khi chơi lâu.',
     'set.fxFull': 'Đầy đủ',
     'set.fxLow': 'Giảm nhẹ',
+    'set.palette': 'Bảng màu chiến đấu',
+    'set.paletteNote': 'Đổi màu cảnh báo nguy hiểm sang cam và vùng an toàn sang xanh dương để dễ phân biệt khi mù màu. Không đổi độ khó.',
+    'set.paletteDefault': 'Mặc định',
+    'set.paletteCB': 'Mù màu (cam/xanh)',
+    'set.shake': 'Rung màn hình',
+    'set.shakeNote': 'Điều chỉnh rung khi trúng đòn hoặc nổ. Chỉ thay đổi hình ảnh, không đổi sát thương.',
+    'set.shakeFull': 'Đầy đủ',
+    'set.shakeLow': 'Nhẹ',
+    'set.shakeOff': 'Tắt',
+    'set.flash': 'Lóe sáng',
+    'set.flashNote': 'Giảm mạnh hoặc tắt lớp lóe trắng toàn màn hình. Không đổi sát thương hay thời gian chiến đấu.',
+    'set.flashFull': 'Đầy đủ',
+    'set.flashLow': 'Giảm mạnh',
+    'set.flashOff': 'Tắt',
     'set.on': 'BẬT',
     'set.off': 'TẮT',
     'set.done': 'XONG',
@@ -368,6 +395,7 @@ const STR = {
     'hud.bondTitle': 'Bond between the two players',
     'hud.lost': 'LOST',
     'hud.down': 'DOWN',
+    'hud.reviving': 'REVIVE {p}%',
     'hud.invuln': 'INVULNERABLE',
     'hud.hardcore': 'HARDCORE',
 
@@ -569,6 +597,20 @@ const STR = {
     'set.fxNote': 'Reduces screen shake, flashes and particles for longer sessions.',
     'set.fxFull': 'Full',
     'set.fxLow': 'Reduced',
+    'set.palette': 'Combat colour palette',
+    'set.paletteNote': 'Moves danger warnings to orange and safe zones to blue so they stay distinct with colour blindness. Does not change difficulty.',
+    'set.paletteDefault': 'Default',
+    'set.paletteCB': 'Colour-blind (orange/blue)',
+    'set.shake': 'Screen shake',
+    'set.shakeNote': 'Adjusts shake on hits and explosions. Visual only: damage is unchanged.',
+    'set.shakeFull': 'Full',
+    'set.shakeLow': 'Low',
+    'set.shakeOff': 'Off',
+    'set.flash': 'Full-screen flash',
+    'set.flashNote': 'Strongly reduces or turns off the full-screen white flash. Damage and combat timing are unchanged.',
+    'set.flashFull': 'Full',
+    'set.flashLow': 'Strongly reduced',
+    'set.flashOff': 'Off',
     'set.on': 'ON',
     'set.off': 'OFF',
     'set.done': 'DONE',
@@ -677,6 +719,11 @@ export function applyBodySettings() {
   document.body.classList.toggle('no-crt', !settings.crt)
   document.body.classList.toggle('q-low', settings.quality === 'low')
   document.body.classList.toggle('fx-low', settings.fx === 'low')
+  document.body.classList.toggle('cb-palette', settings.palette === 'colorblind')
+  document.body.classList.toggle('shake-low', settings.shake === 'low')
+  document.body.classList.toggle('shake-off', settings.shake === 'off')
+  document.body.classList.toggle('flash-low', settings.flash === 'low')
+  document.body.classList.toggle('flash-off', settings.flash === 'off')
   // Combat body flags (last-stand / awakened / prison / hc) are owned by the live
   // combat loop in main.js; settings must not touch them.
   document.documentElement.setAttribute('lang', settings.lang)

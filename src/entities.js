@@ -10,6 +10,8 @@ import { lastStandActive, awakenCinematicPhase, awakenSwingMul, jailerPhaseOf, j
 import { JAILER, prisonBarrierActive } from './jailer.js'
 import { cooldownRemaining, shiftBlockReason, prisonActive } from './dimension.js'
 import { cb } from './combat.js'
+import { settings } from './settings.js'
+import { paletteFor, rgba } from './accessibility.js'
 
 const TAU = Math.PI * 2
 
@@ -3333,16 +3335,20 @@ export function drawTelegraphs(ctx, enemies, t) {
     if (e.tel) list.push(e.tel)
     if (Array.isArray(e.tels)) for (const z of e.tels) if (!z.done) list.push(z)
 
+    const pal = paletteFor(settings)
     for (const tel of list) {
       const k = 0.35 + 0.25 * Math.sin(t * 0.5)
       if (tel.kind === 'line') {
         ctx.save()
         ctx.translate(e.x, e.y)
         ctx.rotate(tel.ang)
-        ctx.fillStyle = `rgba(255,82,104,${k})`
+        ctx.fillStyle = rgba(pal.danger, k)
         ctx.fillRect(0, -tel.w / 2, tel.len, tel.w)
-        // Arrowhead so the dash lane is easy to read.
-        ctx.fillStyle = `rgba(255,150,165,${0.45 + k * 0.4})`
+        // Thick outline + arrowhead give a shape cue beyond colour.
+        ctx.strokeStyle = rgba(pal.dangerEdge, 0.75)
+        ctx.lineWidth = 2
+        ctx.strokeRect(0, -tel.w / 2, tel.len, tel.w)
+        ctx.fillStyle = rgba(pal.dangerLight, 0.45 + k * 0.4)
         ctx.beginPath()
         ctx.moveTo(tel.len + 14, 0)
         ctx.lineTo(tel.len - 12, -tel.w / 2)
@@ -3352,15 +3358,23 @@ export function drawTelegraphs(ctx, enemies, t) {
         ctx.restore()
       } else if (tel.kind === 'circle') {
         const prog = 1 - tel.t / tel.max
-        ctx.fillStyle = `rgba(255,82,104,${0.1 + prog * 0.2})`
+        ctx.fillStyle = rgba(pal.danger, 0.1 + prog * 0.2)
         ctx.beginPath()
         ctx.arc(tel.x, tel.y, tel.r, 0, TAU)
         ctx.fill()
-        ctx.strokeStyle = `rgba(255,120,135,${0.5 + k})`
-        ctx.lineWidth = 2
+        ctx.strokeStyle = rgba(pal.dangerEdge, 0.5 + k)
+        ctx.lineWidth = 2.5
         ctx.stroke()
         ctx.beginPath()
         ctx.arc(tel.x, tel.y, tel.r * prog, 0, TAU)
+        ctx.stroke()
+        // Centre cross marker: a non-colour cue for the blast centre.
+        const cx = Math.min(14, tel.r * 0.22)
+        ctx.beginPath()
+        ctx.moveTo(tel.x - cx, tel.y - cx)
+        ctx.lineTo(tel.x + cx, tel.y + cx)
+        ctx.moveTo(tel.x + cx, tel.y - cx)
+        ctx.lineTo(tel.x - cx, tel.y + cx)
         ctx.stroke()
       } else if (tel.kind === 'umbra') {
         drawUmbraPool(ctx, tel, t)
@@ -3394,19 +3408,20 @@ export function drawTelegraphs(ctx, enemies, t) {
 
 function drawVoidSlashWarning(ctx, tel, t) {
   const prog = 1 - Math.max(0, tel.t) / Math.max(1, tel.max)
+  const pal = paletteFor(settings)
   ctx.save()
   ctx.translate(tel.x, tel.y + 2)
   ctx.scale(1, 0.82)
   ctx.rotate(tel.ang)
   const a = 0.12 + prog * 0.28
-  ctx.fillStyle = `rgba(160,90,255,${a})`
+  ctx.fillStyle = rgba(pal.danger, a)
   ctx.beginPath()
   ctx.moveTo(0, 0)
   ctx.arc(0, 0, tel.len, -tel.span * 0.5, tel.span * 0.5)
   ctx.closePath()
   ctx.fill()
-  ctx.strokeStyle = `rgba(255,120,170,${0.5 + 0.3 * Math.sin(t * 0.6)})`
-  ctx.lineWidth = 2
+  ctx.strokeStyle = rgba(pal.dangerEdge, 0.5 + 0.3 * Math.sin(t * 0.6))
+  ctx.lineWidth = 2.5
   ctx.beginPath()
   ctx.arc(0, 0, tel.len * prog, -tel.span * 0.5, tel.span * 0.5)
   ctx.stroke()
@@ -3415,12 +3430,13 @@ function drawVoidSlashWarning(ctx, tel, t) {
 
 function drawRushWarning(ctx, tel, t) {
   const prog = 1 - Math.max(0, tel.t) / Math.max(1, tel.max)
+  const pal = paletteFor(settings)
   ctx.save()
   ctx.translate(tel.x, tel.y)
   ctx.rotate(tel.ang)
-  ctx.fillStyle = `rgba(160,90,255,${0.1 + prog * 0.2})`
+  ctx.fillStyle = rgba(pal.danger, 0.1 + prog * 0.2)
   ctx.fillRect(0, -tel.w / 2, tel.len, tel.w)
-  ctx.strokeStyle = `rgba(255,110,150,${0.45 + prog * 0.4})`
+  ctx.strokeStyle = rgba(pal.dangerEdge, 0.45 + prog * 0.4)
   ctx.lineWidth = 1.6
   for (let i = 0; i < 3; i++) {
     const x = tel.len * (0.3 + i * 0.26) - ((t * 2) % 20)
@@ -3436,12 +3452,13 @@ function drawRushWarning(ctx, tel, t) {
 function drawChainWarning(ctx, tel, t) {
   const prog = 1 - Math.max(0, tel.t) / Math.max(1, tel.max)
   const k = 0.35 + 0.25 * Math.sin(t * 0.55)
+  const pal = paletteFor(settings)
   ctx.save()
-  ctx.fillStyle = `rgba(170,110,255,${0.08 + prog * 0.2})`
+  ctx.fillStyle = rgba(pal.danger, 0.08 + prog * 0.2)
   ctx.beginPath()
   ctx.arc(tel.x, tel.y, tel.r, 0, TAU)
   ctx.fill()
-  ctx.strokeStyle = `rgba(255,110,150,${0.5 + k})`
+  ctx.strokeStyle = rgba(pal.dangerEdge, 0.5 + k)
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.arc(tel.x, tel.y, tel.r, 0, TAU)

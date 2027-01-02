@@ -6,6 +6,7 @@
    ========================================================================== */
 
 import { settings } from './settings.js'
+import { shakeFactor, flashFactor } from './accessibility.js'
 import { ARENA } from './world.js'
 
 // Every combat visual effect lives inside the stone room (ARENA). Clipping the
@@ -219,9 +220,9 @@ export function floater(x, y, text, color = '#ffffff', big = false) {
 }
 
 export function shake(amount) {
-  // Settings -> Effect intensity: reduced mode keeps a hint of impact only.
-  const a = fxLow() ? amount * 0.35 : amount
-  fx.shake = Math.max(fx.shake, a)
+  // Settings -> Effect intensity and the dedicated Screen Shake option.
+  // 'off' disables shake completely; this never changes damage or timing.
+  fx.shake = Math.max(fx.shake, amount * shakeFactor(settings))
 }
 
 export function stopHit(frames) {
@@ -230,7 +231,8 @@ export function stopHit(frames) {
 }
 
 export function flash(color = '#ffffff', amount = 0.4) {
-  fx.flash = fxLow() ? amount * 0.4 : amount
+  // Stronger reduced-flash mode and full off switch. Visual only.
+  fx.flash = amount * flashFactor(settings)
   fx.flashColor = color
 }
 
