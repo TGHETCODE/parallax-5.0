@@ -194,6 +194,12 @@ export function initRift(level, { coop = false, restore = false } = {}) {
   return { riftMode: rift.mode }
 }
 
+/** Copy the live rift party into the canonical state so saves are current. */
+export function syncRiftToGame() {
+  if (!rift.active || !rift.room) return
+  syncToGame()
+}
+
 /**
  * Turn co-op on/off while inside a rift room (toolbar 2P button).
  * Returns true when the switch succeeded.

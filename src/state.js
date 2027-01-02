@@ -29,6 +29,7 @@ import {
   normalizePlayerRuntime,
   SHIFT_COOLDOWN_MS
 } from './playerRuntime.js'
+import { normalizeBossRuntime } from './bossRuntime.js'
 
 export const SAVE_VERSION = 4
 export const SAVE_KEY = 'parallax-save-v4'
@@ -164,7 +165,8 @@ export function freshRuntime() {
     hp: [100, 100],
     // Additive v4 extension. Older saves load with these defaults.
     players: { p1: freshPlayerRuntime(), p2: freshPlayerRuntime() },
-    shiftCooldown: 0
+    shiftCooldown: 0,
+    boss: null
   }
 }
 
@@ -301,7 +303,8 @@ function normalizeRuntime(rawRuntime, rawTop, rawPlayers) {
       p1: normalizePlayerRuntime(rpSrc.p1 ?? topRpSrc.p1),
       p2: normalizePlayerRuntime(rpSrc.p2 ?? topRpSrc.p2)
     },
-    shiftCooldown: toClamped(r.shiftCooldown ?? rawTop.shiftCooldown, 0, SHIFT_COOLDOWN_MS, 0)
+    shiftCooldown: toClamped(r.shiftCooldown ?? rawTop.shiftCooldown, 0, SHIFT_COOLDOWN_MS, 0),
+    boss: normalizeBossRuntime(r.boss ?? rawTop.boss)
   }
 }
 

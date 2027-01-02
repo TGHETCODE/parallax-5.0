@@ -148,7 +148,7 @@ export function canCompleteRift(state, level, players = null) {
   }
   const pos = state.runtime?.positions || {}
   if (!onExitPad(room, Number(pos.p1?.x), Number(pos.p1?.y))) return false
-  if (state.runtime?.coop && !onExitPad(room, Number(pos.p2?.x), Number(pos.p2?.y))) return false
+  if (state.progress?.coop && !onExitPad(room, Number(pos.p2?.x), Number(pos.p2?.y))) return false
   return true
 }
 
@@ -177,7 +177,7 @@ export function sanitizeRiftState(state, level) {
   const missing = missingRiftFlags(f, level)
   const pos = state.runtime?.positions || {}
   const onPad1 = onExitPad(level.rift, Number(pos.p1?.x), Number(pos.p1?.y))
-  const onPad2 = !state.runtime?.coop || onExitPad(level.rift, Number(pos.p2?.x), Number(pos.p2?.y))
+  const onPad2 = !state.progress?.coop || onExitPad(level.rift, Number(pos.p2?.x), Number(pos.p2?.y))
   const validDone = core && missing.length === 0 && onPad1 && onPad2
   if (!core) {
     delete f[doneKey]
