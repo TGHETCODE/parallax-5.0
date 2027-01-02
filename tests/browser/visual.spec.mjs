@@ -83,7 +83,7 @@ test('HUD renders both hero panels, Awaken meter, HP bar and shift widget', asyn
       bossHidden: document.querySelector('#boss-bar').classList.contains('hidden'),
       canvasLit: lit
     }
-  }
+  })
   // Charge-only change must refresh the meter without any HP/status change.
   const chargeOnly = await page.evaluate(() => {
     const P = window.__PARALLAX__
